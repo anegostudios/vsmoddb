@@ -14,6 +14,11 @@ function canIgnoreRetraction($release)
 	return ($release['retractedByRoleId'] !== ROLE_ADMIN && $release['retractedByRoleId'] !== ROLE_MODERATOR) || $release['retractedByUserId'] === $release['createdByUserId'];
 }
 
+/**
+ * @var object $con
+ * @var array<int, string> $urlparts
+ */
+
 switch($urlparts[0]) {
 	case 'install-information':
 		validateMethod('GET');
@@ -71,8 +76,8 @@ switch($urlparts[0]) {
 		}
 
 		$VERSION_MASK_PRERELEASE = VERSION_MASK_PRERELEASE;
-		$STATUS_RELEASED = STATUS_RELEASED;
-		$STATUS_LOCKED_KEEP_API_ACCESS = STATUS_LOCKED_KEEP_API_ACCESS;
+		$MOD_STATUS_RELEASED = MOD_STATUS_RELEASED;
+		$MOD_STATUS_LOCKED_KEEP_API_ACCESS = MOD_STATUS_LOCKED_KEEP_API_ACCESS;
 
 		//NOTE(Rennorb): The trick to selecting all requested mods at once here is to form two almost identical queries, 
 		// then join them onto each other under the condition that the second one finds a higher version than the first.
@@ -94,8 +99,7 @@ switch($urlparts[0]) {
 
 					FROM modReleases r0
 					JOIN assets a0 ON a0.assetId = r0.assetId
-					JOIN mods m0 ON m0.modId = r0.modId
-					JOIN assets am0 ON am0.assetId = m0.assetId AND am0.statusId IN ($STATUS_RELEASED, $STATUS_LOCKED_KEEP_API_ACCESS)
+					JOIN mods m0 ON m0.modId = r0.modId AND m0.status IN ($MOD_STATUS_RELEASED, $MOD_STATUS_LOCKED_KEEP_API_ACCESS)
 					LEFT JOIN files f0 ON f0.assetId = r0.assetId
 					LEFT JOIN modReleaseRetractions rr0 ON rr0.releaseId = r0.releaseId
 					LEFT JOIN users ru0 ON ru0.userId = rr0.lastModifiedBy
@@ -157,8 +161,7 @@ switch($urlparts[0]) {
 
 					FROM modReleases r0
 					JOIN assets a0 ON a0.assetId = r0.assetId
-					JOIN mods m0 ON m0.modId = r0.modId
-					JOIN assets am0 ON am0.assetId = m0.assetId AND am0.statusId IN ($STATUS_RELEASED, $STATUS_LOCKED_KEEP_API_ACCESS)
+					JOIN mods m0 ON m0.modId = r0.modId AND m0.status IN ($MOD_STATUS_RELEASED, $MOD_STATUS_LOCKED_KEEP_API_ACCESS)
 					LEFT JOIN files f0 ON f0.assetId = r0.assetId
 					LEFT JOIN modReleaseRetractions rr0 ON rr0.releaseId = r0.releaseId
 					LEFT JOIN users ru0 ON ru0.userId = rr0.lastModifiedBy
@@ -204,8 +207,7 @@ switch($urlparts[0]) {
 					SELECT r1.releaseId, r1.identifier, r1.modId, r1.assetId, r1.version, rr1.reason
 					FROM modReleases r1
 					JOIN assets a1 ON a1.assetId = r1.assetId
-					JOIN mods m1 ON m1.modId = r1.modId
-					JOIN assets am1 ON am1.assetId = m1.assetId AND am1.statusId IN ($STATUS_RELEASED, $STATUS_LOCKED_KEEP_API_ACCESS)
+					JOIN mods m1 ON m1.modId = r1.modId AND m1.status IN ($MOD_STATUS_RELEASED, $MOD_STATUS_LOCKED_KEEP_API_ACCESS)
 					JOIN modReleaseCompatibleGameVersions cgv1 ON cgv1.releaseId = r1.releaseId AND cgv1.gameVersion = $gameVersion
 					LEFT JOIN modReleaseRetractions rr1 ON rr1.releaseId = r1.releaseId
 					WHERE rr1.reason IS NULL AND (r1.version & $VERSION_MASK_PRERELEASE) = 0xffff AND
@@ -253,12 +255,7 @@ switch($urlparts[0]) {
 			case 'releases': // /mods/{modId}/releases
 				switch($_SERVER['REQUEST_METHOD']) {
 					case 'GET':
-						$modExists = $con->getOne("
-							SELECT 1
-							FROM mods m
-							JOIN assets a ON a.assetId = m.assetId AND a.statusId IN (".STATUS_RELEASED.", ".STATUS_LOCKED_KEEP_API_ACCESS.")
-							WHERE modId = $modId
-						"); // @security $modId is validated to be int, therefore sql inert.
+						$modExists = $con->getOne("SELECT 1 FROM mods m WHERE modId = $modId AND `status` IN (".MOD_STATUS_RELEASED.", ".MOD_STATUS_LOCKED_KEEP_API_ACCESS.")"); // @security $modId is validated to be int, therefore sql inert.
 
 						if(!$modExists)   fail(HTTP_NOT_FOUND, 'Mod not found or not released.');
 

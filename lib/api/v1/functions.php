@@ -12,7 +12,7 @@ function listMod($modid)
 		SQL, array($modid));
 	}
 
-	$row = $con->getRow(<<<SQL
+	$row = $con->getRow("
 		select 
 			asset.assetId,
 			asset.name,
@@ -28,9 +28,8 @@ function listMod($modid)
 			left join files as logoFileExternal on (`mod`.embedLogoFileId = logoFileExternal.fileId)
 			left join files as logoFileDb on (`mod`.cardLogoFileId = logoFileDb.fileId)
 		where
-			asset.statusId = 2
-			and modId = ?
-	SQL, array($modid));
+			modId = ? AND mod.status IN (".MOD_STATUS_RELEASED.", ".MOD_STATUS_LOCKED_KEEP_API_ACCESS.")
+	", array($modid));
 
 	if (empty($row)) fail("404");
 
@@ -202,7 +201,7 @@ function listMods()
 	if($limit) $limitSql = "LIMIT $limit";
 
 	global $user;
-	if((empty($user) || !canModerate(null, $user))) $wheresql[] = 'asset.statusId = 2';
+	if((empty($user) || !canModerate(null, $user))) $wheresql[] = 'mod.status IN ('.MOD_STATUS_RELEASED.', '.MOD_STATUS_LOCKED_KEEP_API_ACCESS.')';
 
 	$rows = $con->getAll("
 		select 
@@ -299,8 +298,7 @@ function listOutOfDateMods($currentModVersions) {
 			f.fileId, f.name as fileName, f.cdnPath, f.downloads as fileDownloads,
 			GROUP_CONCAT(cgv.gameVersion SEPARATOR ';') as compatibleGameVersions
 		from modReleases r
-		join mods m on m.modId = r.modId
-		join assets ma on ma.assetId = m.assetId and ma.statusId in (2, 5) -- in (STATUS_RELEASED, STATUS_LOCKED_KEEP_API_ACCESS)
+		join mods m on m.modId = r.modId and m.status in (2, 5) -- in (MOD_STATUS_RELEASED, MOD_STATUS_LOCKED_KEEP_API_ACCESS)
 		join modReleaseCompatibleGameVersions cgv on cgv.releaseId = r.releaseId
 		left join files f on f.assetId = r.assetId
 		left join modReleaseRetractions rr on rr.releaseId = r.releaseId
