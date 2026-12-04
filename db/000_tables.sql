@@ -80,6 +80,7 @@ CREATE TABLE IF NOT EXISTS `files` (
   `size`         INT UNSIGNED NOT NULL,
   `type`         TINYINT UNSIGNED NOT NULL,
   `order`        TINYINT      NOT NULL,
+  `sha256`       BINARY(32)   NOT NULL,
   `created`      DATETIME     NOT NULL DEFAULT NOW(),
   `lastModified` TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`fileId`),
@@ -120,6 +121,18 @@ CREATE TABLE IF NOT EXISTS `modPeekResults` (
   `rawReflections`     TEXT CHARACTER SET latin1 NULL,
   PRIMARY KEY (`fileId`),
   CONSTRAINT `fileId` FOREIGN KEY (`fileId`) REFERENCES `files`(`fileId`) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS `fileModgradeResults` (
+  `fileId`        INT           NOT NULL,
+  `status`        INT1 UNSIGNED NOT NULL,
+  `reviewed`      BOOLEAN       NOT NULL,
+  `reasonCodes`   TEXT CHARACTER SET latin1 NULL, -- array of reason codes, separated by comma
+  `reasonDetails` TEXT CHARACTER SET utf8mb4 NULL, -- json object keyed by reason codes
+  `checkedAt`     DATETIME      NOT NULL,
+  `slug`          TEXT CHARACTER SET latin1 NULL,
+  PRIMARY KEY (`fileId`),
+  CONSTRAINT `FK_fileModgradeResults_fileId` FOREIGN KEY (`fileId`) REFERENCES `files`(`fileId`) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
 -- Idea for dependencies

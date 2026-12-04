@@ -433,6 +433,14 @@ const AUDIT_LOG_KIND_REPORT_CREATE        = 70;
 const AUDIT_LOG_KIND_REPORT_RESOLVE       = 71;
 const AUDIT_LOG_KIND_REPORT_REOPEN        = 72;
 //...
+const AUDIT_LOG_KIND_MODGRADE_RECEIVE           = 80;
+const AUDIT_LOG_KIND_MODGRADE_CHANGE_STATUS     = 81;
+const AUDIT_LOG_KIND_MODGRADE_CHANGE_REVIEWED   = 82;
+const AUDIT_LOG_KIND_MODGRADE_CHANGE_REASONS    = 83;
+const AUDIT_LOG_KIND_MODGRADE_CHANGE_DETAILS    = 84;
+const AUDIT_LOG_KIND_MODGRADE_CHANGE_CHECKED_AT = 85;
+const AUDIT_LOG_KIND_MODGRADE_CHANGE_SLUG       = 86;
+//...
 // AUDIT_LOG_KIND_MAX = 256
 
 // general:
@@ -514,7 +522,7 @@ const MODACTION_KIND_WARN   = 6;
 
 
 /**
- * @param int kind
+ * @param int $kind
  * @return string
  */
 function stringifyModactionKind($kind)
@@ -1044,6 +1052,7 @@ function maybeFormatDownloadTrackingUrlDependingOnFileExt($file)
 	}
 }
 
+const HTTP_OK                    = 200;
 const HTTP_CREATED               = 201;
 const HTTP_FOUND                 = 302;
 const HTTP_BAD_REQUEST           = 400;

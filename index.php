@@ -101,7 +101,7 @@ switch($urlparts[0]) { // :ReservedUrlPrefixes
 
 	case 'webhooks':
 		array_shift($urlparts);
-		exit(require("lib/webhook-handlers.php"));
+		exit(require("src/webhook-handlers/_routing.php"));
 
 	case 'cmd':
 		if(!DEBUG) break;

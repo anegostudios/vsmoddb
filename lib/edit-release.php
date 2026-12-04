@@ -161,7 +161,7 @@ function updateRelease($mod, $oldReleaseData, $release, $file, $newCompatibleGam
 			}
 		}
 
-		$logPlaceholders = substr(str_repeat("({$releaseId}, {$user['userId']}, ?, ?, ?),", count($changesToLog) / 2), 0, -1);
+		$logPlaceholders = substr(str_repeat("({$releaseId}, {$user['userId']}, ?, ?, ?),", count($changesToLog) / 3), 0, -1);
 		$con->execute('INSERT INTO auditLogs (referenceId, initiatorUserId, kind, info, flags) VALUES '.$logPlaceholders, $changesToLog);
 
 		updateGameVersionsCached($mod['modId']);

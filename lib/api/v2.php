@@ -6,8 +6,7 @@
  */
 function fail($statuscode, $data = null)
 {
-	header('Content-Type: application/json');
-	http_response_code($statuscode);
+	header('Content-Type: application/json', true, $statuscode);
 	exit(($data !== null) ? (is_string($data) ? json_encode(['error' => $data]) : json_encode($data)) : '{}');
 }
 

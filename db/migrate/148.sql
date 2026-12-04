@@ -120,6 +120,20 @@ IF NOT EXISTS( (SELECT * FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='mod
     ELSE 0
   END;
 
+  CREATE TABLE IF NOT EXISTS `fileModgradeResults` (
+    `fileId`        INT           NOT NULL,
+    `status`        INT1 UNSIGNED NOT NULL,
+    `reviewed`      BOOLEAN       NOT NULL,
+    `reasonCodes`   TEXT CHARACTER SET latin1 NULL, -- array of reason codes, separated by comma
+    `reasonDetails` TEXT CHARACTER SET utf8mb4 NULL, -- json object keyed by reason codes
+    `checkedAt`     DATETIME      NOT NULL,
+    `slug`          TEXT CHARACTER SET latin1 NULL,
+    PRIMARY KEY (`fileId`),
+    CONSTRAINT `FK_fileModgradeResults_fileId` FOREIGN KEY (`fileId`) REFERENCES `files`(`fileId`) ON UPDATE CASCADE ON DELETE CASCADE
+  );
+
+  ALTER TABLE files ADD COLUMN sha256 BINARY(32) NOT NULL AFTER `order`;
+
 END IF;
 
 

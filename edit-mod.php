@@ -3,7 +3,6 @@
 /**
  * @var object $con
  * @var object $view
- * @var array  $messages
  */
 
 if(DB_READONLY) showReadonlyPage();
@@ -164,7 +163,7 @@ $modSidedness = [
 // Check revokenewownership first because its lumped in with the other fields, including submit=1:
 if(isset($_POST['revokenewownership'])) {
 	validateActionToken();
-	$oldMsgCount = count($messages);
+	$oldMsgCount = messagesCreateReferencePoint();
 
 	if(!$currentlyBeingTransferredTo['userId']) {
 		addMessage(MSG_CLASS_ERROR, 'Ownership transfer revocation requested but this mod is not currently being transferred.');
@@ -172,7 +171,7 @@ if(isset($_POST['revokenewownership'])) {
 }
 else if(!empty($_POST['save'])) {
 	validateActionToken();
-	$oldMsgCount = count($messages);
+	$oldMsgCount = messagesCreateReferencePoint();
 	//NOTE(Rennorb): We will be reusing the $mod array so we can present the input to the user when a mistake is made.
 	// This way they don't have to re-input everything, and can just adjust their input.
 	$oldModData = $mod;
@@ -437,6 +436,7 @@ else if(!empty($_POST['save'])) {
 		}
 
 		$croppedFileSize = filesize($croppedFileLocalPath);
+		$croppedSha256   = hash_file('sha256', $croppedFileLocalPath, false);
 
 		$cdnPath = "$cdnBasePath.$ext";
 		$uploadResult = uploadToCdn($croppedFileLocalPath, $cdnPath);
@@ -450,8 +450,8 @@ else if(!empty($_POST['save'])) {
 		$con->startTrans();
 
 		$con->execute(
-			'INSERT INTO files (assetId, assetTypeId, userId, name, cdnPath, `order`, `size`) VALUES (?, ?, ?, ?, ?, ?, ?)',
-			[$dbImage['assetId'], ASSETTYPE_MOD, $dbImage['userId'], $croppedFilename, $cdnPath, count($attachedFilesInOrder), $croppedFileSize]
+			'INSERT INTO files (assetId, assetTypeId, userId, name, cdnPath, `order`, `size`, sha256) VALUES (?, ?, ?, ?, ?, ?, ?, UNHEX(?))',
+			[$dbImage['assetId'], ASSETTYPE_MOD, $dbImage['userId'], $croppedFilename, $cdnPath, count($attachedFilesInOrder), $croppedFileSize, $croppedSha256]
 		);
 		$fileId = $con->Insert_ID();
 		$con->execute('INSERT INTO fileImageData (fileId, hasThumbnail, size) VALUES (?, 1, POINT(480, 320))', [$fileId]);
@@ -501,7 +501,7 @@ else if(!empty($_POST["delete"])) {
 
 // Check revokenewownership first because its lumped in with the other fields, including submit=1:
 if(isset($_POST['revokenewownership'])) {
-	if(count($messages) === $oldMsgCount) { // no errors occurred
+	if(messagesNoneSoFar($oldMsgCount)) { // no errors occurred
 		revokeModOwnershipTransfer($mod['modId'], $currentlyBeingTransferredTo['notificationId']);
 
 		//NOTE(Rennorb): This cannot just use the current path, as saving a new mod will go from 
@@ -514,7 +514,7 @@ if(isset($_POST['revokenewownership'])) {
 	}
 }
 else if(!empty($_POST['save'])) {
-	if(count($messages) === $oldMsgCount) { // no errors occurred
+	if(messagesNoneSoFar($oldMsgCount)) { // no errors occurred
 		if($filesToDelete) {
 			tryDeleteFiles($filesToDelete);
 		}
