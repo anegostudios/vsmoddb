@@ -4,7 +4,6 @@
  * @var array|null $user
  * @var object $con
  * @var object $view
- * @var array $messages
  */
 
 if(DB_READONLY) showReadonlyPage();
@@ -15,6 +14,7 @@ validateUserNotBanned();
 require(SRC_ROOT.'/lib/modinfo.php');
 require(SRC_ROOT.'/lib/edit-release.php');
 require(SRC_ROOT.'/lib/file.php');
+require(SRC_ROOT.'/lib/modgrade.php');
 
 $targetMod = null;
 $pushedErrorForCurrentFile = false; // This is here so we can push the errors even if the file is not submitted, but dont duplicate the error message in case it is.
@@ -76,7 +76,8 @@ if(!canEditMod($targetMod, $user))   showErrorPage(HTTP_FORBIDDEN);
 
 if($release['releaseId']) {
 	$attachedFilesInOrder = $con->getAssoc(<<<SQL
-		SELECT f.fileId, f.assetId, f.assetTypeId, f.name, f.created, f.size, f.cdnPath, mpr.modIdentifier, mpr.modVersion, mpr.capabilities, mpr.rawDependencies,
+		SELECT f.fileId, f.assetId, f.assetTypeId, f.name, f.created, f.size, f.cdnPath, f.sha256,
+			mpr.modIdentifier, mpr.modVersion, mpr.capabilities, mpr.rawDependencies,
 			f.userId, `owner`.name AS ownerName
 		FROM files f
 		JOIN users `owner` ON `owner`.userId = f.userId
@@ -94,7 +95,8 @@ else {
 // hovering files
 $foldedTypes = implode(',', UPLOAD_LIMITS[ASSETTYPE_RELEASE]['allowedTypes']);
 $hoveringFiles = $con->getAssoc(<<<SQL
-	SELECT f.fileId, f.assetId, f.name, f.created, f.size, f.cdnPath, mpr.modIdentifier, mpr.modVersion, mpr.capabilities, mpr.errors, mpr.rawDependencies,
+	SELECT f.fileId, f.assetId, f.name, f.created, f.size, f.cdnPath, f.sha256,
+		mpr.modIdentifier, mpr.modVersion, mpr.capabilities, mpr.errors, mpr.rawDependencies,
 		f.userId, `owner`.name AS ownerName
 	FROM files f
 	JOIN users `owner` ON `owner`.userId = f.userId
@@ -125,7 +127,7 @@ if(!empty($_POST['save'])) {
 
 	$oldReleaseData = $release;
 
-	$oldMsgCount = count($messages);
+	$oldMsgCount = messagesCreateReferencePoint();
 
 	//
 	// Validate
@@ -206,13 +208,26 @@ if(!empty($_POST['save'])) {
 		}
 
 		// If the release itself is ok, but the caps are extensive, hold the release for review:
-		if(count($messages) === $oldMsgCount && $firstAttachedFile && (!$release['releaseId'] || $oldReleaseData['attachedFile']['fileId'] !== $firstAttachedFile['fileId'])) {
+		if(messagesNoneSoFar($oldMsgCount) && $firstAttachedFile && (!$release['releaseId'] || $oldReleaseData['attachedFile']['fileId'] !== $firstAttachedFile['fileId'])) {
 			if($firstAttachedFile['capabilities'] & MOD_CAPS_REQUIRING_REVIEW) {
 				$release['status'] = RELEASE_STATUS_AWAITING_REVIEW;
 			}
 			else {
 				$release['status'] = RELEASE_STATUS_RELEASED;
 			}
+		}
+
+		if(!empty(WH_SECRET_MG_SEND) && (!$release['releaseId'] || ($firstAttachedFile['fileId'] !== $oldReleaseData['attachedFile']['fileId']))) {
+			$info = [
+				'fileid'      => $firstAttachedFile['fileId'],
+				'modid'       => $targetMod['modId'],
+				'url'         => formatCdnDownloadUrl($firstAttachedFile),
+				'sha256'      => $firstAttachedFile['sha256'],
+				'version'     => $release['version'],
+				'filename'    => $firstAttachedFile['name'],
+				'uploaded_at' => $firstAttachedFile['created'],
+			];
+			modgradeUploadReleaseInfo($info, $modgradeError);
 		}
 	}
 	else {
@@ -231,7 +246,7 @@ if(!empty($_POST['save'])) {
 		}
 	}
 
-	if(count($messages) === $oldMsgCount) { // no errors occurred
+	if(messagesNoneSoFar($oldMsgCount)) { // no errors occurred
 		//
 		// Save
 		//
@@ -251,7 +266,7 @@ if(!empty($_POST['save'])) {
 				exit();
 			}
 		}
-		else { // adding a new release, no $release
+		else {
 			$assetId = createNewRelease($targetMod, $release, $newCompatibleGameVersions, $firstAttachedFile);
 			if($assetId) {
 				if(!empty($_POST['saveandback'])) forceRedirect(formatModPath($targetMod).'#tab-files');

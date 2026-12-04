@@ -3,7 +3,6 @@
  * @var array<string> $urlparts
  * @var object        $con
  * @var object        $view
- * @var array         $messages
  * @var array         $user
  */
 

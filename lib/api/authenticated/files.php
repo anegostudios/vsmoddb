@@ -94,8 +94,11 @@ if(empty($urlparts)) { // POST api/v2/files -> create new
 		fail(HTTP_INTERNAL_ERROR, 'CDN Error: '.$uploadresult['error']);
 	}
 
+	$sha256 = hash_file('sha256', $localPath, false);
+
 	$assetTypeId = $acceptedImage ? ASSETTYPE_MOD : ASSETTYPE_RELEASE; // @hack
-	$con->execute("INSERT INTO files (assetTypeId, userId, `name`, cdnPath, `size`, `type`, `order`) VALUES ($assetTypeId, {$user['userId']}, ?, ?, $fileSize, $type, 0x7f)", [$file['name'], $cdnFilePath]);
+	$con->execute("INSERT INTO files (assetTypeId, userId, `name`, cdnPath, `size`, `type`, `order`, sha256) 
+		VALUES ($assetTypeId, {$user['userId']}, ?, ?, $fileSize, $type, 0x7f, UNHEX(?))", [$file['name'], $cdnFilePath, $sha256]);
 	$fileId = $con->Insert_ID();
 
 	if($acceptedImage) {

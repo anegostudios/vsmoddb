@@ -35,10 +35,6 @@ const NOTIFICATION_REQUEST_RESOLVED       = 25;
 
 const NOTIFICATION_ONEOFF_MALFORMED_RELEASE = 64 + 0; // :LegacyMalformedModInfo
 
-global $messages;
-$messages = [];
-
-
 /** @param string $hash Hexadecimal user hash.
  * @return array user data
  */
@@ -56,6 +52,26 @@ function getUserByHash($hash)
 const MSG_CLASS_OK = 'bg-success text-success';
 const MSG_CLASS_WARN = 'bg-warning';
 const MSG_CLASS_ERROR = 'bg-error text-error';
+
+global $messages;
+$messages = [];
+
+/** @return int */
+function messagesCreateReferencePoint()
+{
+	global $messages;
+	return count($messages);
+}
+
+/**
+ * @param int $referencePoint
+ * @return bool
+ */
+function messagesNoneSoFar($referencePoint = 0)
+{
+	global $messages;
+	return count($messages) === $referencePoint;
+}
 
 /** Add a non-permanent message to the list of messages. These don't persist thought reloads.
  * @param string $html

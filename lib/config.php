@@ -29,6 +29,8 @@ if (!file_exists(__DIR__.'/config.priv.php')) {
  * string      CSP_SALT
  * 
  * string      WH_SECRET_GV (if you want the gameversion creation webhook to work)
+ * string      WH_SECRET_MG_SEND (both required if you want modgrade to work)
+ * string      WH_SECRET_MG_RECEIVE (both required if you want modgrade to work)
  */
 require(__DIR__.'/config.priv.php');
 
@@ -78,3 +80,6 @@ _define_default('UPLOAD_LIMITS', [
 		'individualSize'    => 40 * 1024 * 1024,
 	],
 ]);
+
+_define_default('MODGRADE_BASE_URL', 'https://modgrade.com');
+_define_default('WH_SECRET_MG_SEND', ''); // empty value = disable upload to modgrade
