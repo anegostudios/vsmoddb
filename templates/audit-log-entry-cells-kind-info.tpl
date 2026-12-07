@@ -269,6 +269,46 @@ case AUDIT_LOG_KIND_REPORT_RESOLVE: ?>
 <td class="info"><?= $logEntry['info'] /* @security: sanitized on ingest */ ?></td>
 	<? break;
 
+case AUDIT_LOG_KIND_REPORT_REOPEN: ?>
+<td>Reopened Report</td>
+<td class="info"><?= $logEntry['info'] /* @security: sanitized on ingest */ ?></td>
+	<? break;
+
+case AUDIT_LOG_KIND_MODGRADE_RECEIVE: ?>
+<td>Received Initial Modgrade</td>
+<td class="info"><?= escapeHtml($logEntry['info']) ?></td>
+	<? break;
+
+case AUDIT_LOG_KIND_MODGRADE_CHANGE_STATUS: ?>
+<td>Changed MG Status</td>
+<td class="info"><?= escapeHtml($logEntry['info']) ?></td>
+	<? break;
+
+case AUDIT_LOG_KIND_MODGRADE_CHANGE_REVIEWED: ?>
+<td>Changed MG Reviewed</td>
+<td class="info"><?= escapeHtml($logEntry['info']) ?></td>
+	<? break;
+
+case AUDIT_LOG_KIND_MODGRADE_CHANGE_REASONS: ?>
+<td>Changed MG Reasons</td>
+<td class="info"><?= escapeHtml($logEntry['info']) ?></td>
+	<? break;
+
+case AUDIT_LOG_KIND_MODGRADE_CHANGE_DETAILS: ?>
+<td>Changed MG Details</td>
+<td class="info"><?= escapeHtml($logEntry['info']) ?></td>
+	<? break;
+
+case AUDIT_LOG_KIND_MODGRADE_CHANGE_CHECKED_AT: ?>
+<td>Changed MG Checked At</td>
+<td class="info"><?= escapeHtml($logEntry['info']) ?></td>
+	<? break;
+
+case AUDIT_LOG_KIND_MODGRADE_CHANGE_SLUG: ?>
+<td>Changed MG Url</td>
+<td class="info"><?= escapeHtml($logEntry['info']) ?></td>
+	<? break;
+
 
 default: ?>
 <td><?= $logEntry['kind'] ?></td>
