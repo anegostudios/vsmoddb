@@ -58,12 +58,23 @@ case AUDIT_LOG_KIND_USER_REDEEM: ?>
 
 case AUDIT_LOG_KIND_FILE_CREATE:
 case AUDIT_LOG_KIND_FILE_DELETE: ?>
-<td class="target">-</td>
+<td class="target">File #<?= $logEntry['referenceId'] ?></td>
 	<? break;
 
 case AUDIT_LOG_KIND_REPORT_CREATE:
-case AUDIT_LOG_KIND_REPORT_RESOLVE: ?>
+case AUDIT_LOG_KIND_REPORT_RESOLVE:
+case AUDIT_LOG_KIND_REPORT_REOPEN: ?>
 <td class="target"><a href="/t/<?= $logEntry['referenceId'] ?>">Report #<?= $logEntry['referenceId'] ?></a></td>
+	<? break;
+
+case AUDIT_LOG_KIND_MODGRADE_RECEIVE:
+case AUDIT_LOG_KIND_MODGRADE_CHANGE_STATUS:
+case AUDIT_LOG_KIND_MODGRADE_CHANGE_REVIEWED:
+case AUDIT_LOG_KIND_MODGRADE_CHANGE_REASONS:
+case AUDIT_LOG_KIND_MODGRADE_CHANGE_DETAILS:
+case AUDIT_LOG_KIND_MODGRADE_CHANGE_CHECKED_AT:
+case AUDIT_LOG_KIND_MODGRADE_CHANGE_SLUG: ?>
+<td class="target">File #<?= $logEntry['referenceId'] ?></td>
 	<? break;
 
 default: ?>
