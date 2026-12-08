@@ -59,7 +59,7 @@ switch($ticket['kind']) {
 			<div class="by-user">
 				<?= fancyDate($event['created']) ?> | 
 				<? if($event['userId'] === $user['userId']) \{
-					?><span>You<span><?
+					?><span>You</span><?
 				} else if($event['userId'] === $ticket['initiatorUserId']) \{
 					?><a href="/show/user/<?= $event['userHash'] ?>"><?= escapeHtml($event['userName']) ?></a><?
 				} else if($isModerator) \{
