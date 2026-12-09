@@ -1,11 +1,9 @@
-USE `moddb`;
-
 DELIMITER $$
 
 CREATE OR REPLACE PROCEDURE upgrade_database()
 BEGIN
 
-IF NOT EXISTS( (SELECT * FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='moddb' AND
+IF NOT EXISTS( (SELECT * FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=(SELECT DATABASE()) AND
  TABLE_NAME='modPeekResults' AND COLUMN_NAME='capabilities') ) THEN
 
   ALTER TABLE modPeekResults ADD COLUMN capabilities INT1 UNSIGNED   NOT NULL AFTER requiredOnClient;

@@ -1,4 +1,4 @@
-USE `moddb`;
+
 
 CREATE TABLE IF NOT EXISTS `moderationRequests` (
   `requestId`        INT           NOT NULL AUTO_INCREMENT,
