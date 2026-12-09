@@ -7,6 +7,7 @@
  */
 
 require(SRC_ROOT.'/lib/recommend-release.php');
+require(SRC_ROOT.'/lib/modgrade.php');
 
 $assetId = $urlparts[2] ?? 0;
 
@@ -283,14 +284,19 @@ if(count($releases)) {
 	$foldedAssetIds = implode(',', array_map(fn($r) => $r['assetId'], $releases));
 	// @security: assetid's come from the database and are numeric, and are therefore sql inert.
 	//NOTE(Rennorb): Select the assetId for the first column so we can use getAssoc and use it as the key.
-	$releaseFiles = $con->getAssoc("SELECT assetId, f.* FROM files f WHERE assetId IN ($foldedAssetIds)");
+	$releaseFiles = $con->getAssoc(<<<SQL
+		SELECT f.assetId, f.fileId, f.name, f.downloads, mg.status AS mgStatus, mg.reasonCodes AS mgReasons, mg.slug AS mgSlug
+		FROM files f
+		LEFT JOIN fileModgradeResults mg ON mg.fileId = f.fileId
+		WHERE assetId IN ($foldedAssetIds)
+	SQL);
 }
 
 foreach ($releases as &$release) {
 	// This catches the case where a release is missing its file because it got deleted retroactively.
-	//TODO(Rennorb) @cleanup @ux: make it impossible for a release to not have a file. Needs rework of the file upload system.
+	//TODO(Rennorb) @cleanup @ux: make it impossible for a release to not have a file.
 	$release['file'] = $releaseFiles[$release['assetId']] ?? [];
-	
+
 	if($release['compatibleGameVersions']) {
 		$compatibleGameVersions        = array_map('intval', explode(',', $release['compatibleGameVersions'])); // sorted ascending
 		$compatibleGameVersionsIndices = array_map('intval', explode(',', $release['compatibleGameVersionsIndices'])); // sorted ascending

@@ -1,4 +1,14 @@
-{capture name="head"}
+<?
+/**
+ * @var bool $shouldShowOneClickInstall
+ * @var bool $shouldListCompatibleGameVersion
+ * @var bool $recommendationIsInfluencedBySearch
+ * @var array|null $recommendedReleaseStable
+ * @var array|null $recommendedReleaseUnstable
+ * @var array|null $fallbackRelease
+ * @var string $highestTargetVersion
+ */
+?>{capture name="head"}
 <meta property="og:title" content="{$asset['name']}" />
 <meta property="og:description" content="{$asset['summary']}" />
 <meta name="twitter:card" content="summary_large_image">
@@ -48,6 +58,15 @@
 			{$asset["name"]}
 		</span>
 	</h2>
+
+	<svg style="display:none;">
+		<defs>
+			<symbol id="sym-mg-passed" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></symbol>
+			<symbol id="sym-mg-warning" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M12 8v4M12 16h.01"></path></symbol>
+			<symbol id="sym-mg-malware" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m14.5 9.5-5 5M9.5 9.5l5 5"></path></symbol>
+			<symbol id="sym-mg-pending" viewBox="0 0 24 24"><path stroke-dasharray="3 2.5" d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path></symbol>
+		</defs>
+	</svg>
 
 	{if $asset['status'] == MOD_STATUS_DRAFT}
 		<div class="showmod-draftnotice">
@@ -182,36 +201,47 @@
 					<a id="report-mod-btn" class="strikethrough-when-banned strikethrough-when-readonly" onclick="return false;"><i class="bx bx-error"></i> <span>Report</span></a>
 				</dd>
 				{/if}
-				<dd class="full-width">
-					{if $recommendedReleaseStable}
-						{if count($recommendedReleaseStable['compatibleGameVersions']) > 0}<strong>
-							{formatRecommendationAdjustedHint('Recommended', $recommendationIsInfluencedBySearch, $highestTargetVersion)}
-							download (for Vintage Story {formatGrammaticallyCorrectEnumeration($recommendedReleaseStable['compatibleGameVersionsFolded'])}):</strong><br>
-						{else}<strong>Recommended download:</strong><br>
-						{/if}
+				<dd class="full-width"><?
+					if ($recommendedReleaseStable):
+						if(count($recommendedReleaseStable['compatibleGameVersions']) > 0):
+							?><strong><?= formatRecommendationAdjustedHint('Recommended', $recommendationIsInfluencedBySearch, $highestTargetVersion) ?>
+							download (for Vintage Story <?= formatGrammaticallyCorrectEnumeration($recommendedReleaseStable['compatibleGameVersionsFolded']) ?>):</strong><br>
+						<? else: 
+							?><strong>Recommended download:</strong><br><?
+						endif;
 
-						<a class="button square ico-button mod-dl" href="{formatDownloadTrackingUrl($recommendedReleaseStable['file'])}">{escapeHtml($recommendedReleaseStable['file']['name'])}</a>
-						{if !empty($recommendedReleaseStable['identifier']) && $shouldShowOneClickInstall}&nbsp;{include file="button-one-click-install" release=$recommendedReleaseStable}{/if}
-						{if $recommendedReleaseUnstable}<br>{/if}
-					{elseif $fallbackRelease}
-						{if count($fallbackRelease['compatibleGameVersions']) > 0}<strong>
-							{formatRecommendationAdjustedHint('Latest', $recommendationIsInfluencedBySearch, $highestTargetVersion)}
-							release (for Vintage Story {formatVersionsAndWarning($fallbackRelease, $highestTargetVersion)}):</strong><br>
-						{else}<strong>Latest release:</strong><br>
-						{/if}
+						$file = $recommendedReleaseStable['file'];
+						require(SRC_ROOT.'/templates/part-modgrade-shield.tpl');
+						?><a class="button square ico-button mod-dl" href="<?= formatDownloadTrackingUrl($file) ?>"><?= escapeHtml($file['name']) ?></a><?
+						if(!empty($recommendedReleaseStable['identifier']) && $shouldShowOneClickInstall): ?>&nbsp;{include file="button-one-click-install" release=$recommendedReleaseStable}<? endif;
+						if($recommendedReleaseUnstable): ?><br><? endif;
+					elseif($fallbackRelease):
+						if(count($fallbackRelease['compatibleGameVersions']) > 0):
+						?><strong><?= formatRecommendationAdjustedHint('Latest', $recommendationIsInfluencedBySearch, $highestTargetVersion) ?>
+							release (for Vintage Story <?= formatVersionsAndWarning($fallbackRelease, $highestTargetVersion) ?>):</strong><br><?
+						else: 
+							?><strong>Latest release:</strong><br><?
+						endif;
 
-						<a class="button square ico-button mod-dl" href="{formatDownloadTrackingUrl($fallbackRelease['file'])}">{escapeHtml($fallbackRelease['file']['name'])}</a>
-						{if !empty($fallbackRelease['identifier']) && $shouldShowOneClickInstall}&nbsp;{include file="button-one-click-install" release=$fallbackRelease}{/if}
-						{if $recommendedReleaseUnstable}<br>{/if}
-					{/if}
-					{if $recommendedReleaseUnstable}
-						{if count($recommendedReleaseUnstable['compatibleGameVersions']) > 0}<strong>For testers (for Vintage Story {formatVersionsAndWarning($recommendedReleaseUnstable, $highestTargetVersion)}):</strong><br>
-						{else}<strong>For testers:</strong><br>
-						{/if}
+						$file = $fallbackRelease['file'];
+						require(SRC_ROOT.'/templates/part-modgrade-shield.tpl');
+						?><a class="button square ico-button mod-dl" href="<?= formatDownloadTrackingUrl($file) ?>"><?= escapeHtml($file['name']) ?></a><?
+						if(!empty($fallbackRelease['identifier']) && $shouldShowOneClickInstall): ?>&nbsp;{include file="button-one-click-install" release=$fallbackRelease}<? endif;
+						if($recommendedReleaseUnstable): ?><br><? endif;
+					endif;
 
-						<a class="button square ico-button mod-dl" href="{formatDownloadTrackingUrl($recommendedReleaseUnstable['file'])}">{escapeHtml($recommendedReleaseUnstable['file']['name'])}</a>
-						{if !empty($recommendedReleaseUnstable['identifier']) && $shouldShowOneClickInstall}&nbsp;{include file="button-one-click-install" release=$recommendedReleaseUnstable}{/if}
-					{/if}
+					if($recommendedReleaseUnstable):
+						if(count($recommendedReleaseUnstable['compatibleGameVersions']) > 0): 
+							?><strong>For testers (for Vintage Story {formatVersionsAndWarning($recommendedReleaseUnstable, $highestTargetVersion)}):</strong><br><?
+						else: 
+							?><strong>For testers:</strong><br><?
+						endif; 
+
+						$file = $recommendedReleaseUnstable['file'];
+						require(SRC_ROOT.'/templates/part-modgrade-shield.tpl');
+						?><a class="button square ico-button mod-dl" href="<?= formatDownloadTrackingUrl($file) ?>"><?= escapeHtml($file['name']) ?></a><?
+						if(!empty($recommendedReleaseUnstable['identifier']) && $shouldShowOneClickInstall): ?>&nbsp;{include file="button-one-click-install" release=$recommendedReleaseUnstable}<? endif;
+					endif; ?>
 				</dd>
 			</dl>
 
@@ -233,45 +263,64 @@
 				<thead>
 					<tr>
 						<th class="version">Mod Version</th>
-						{if $shouldListCompatibleGameVersion}<th>Mod Identifier</th><th class="gameversion">For Game version</th>{/if}
+						{if $shouldListCompatibleGameVersion}
+						<th class="identifier">Mod Identifier</th>
+						<th class="gameversion">For Game version</th>
+						{/if}
 						<th class="downloads">Downloads</th>
-						<th class="releasedate">Released</th>
+						<th class="released">Released</th>
 						<th class="changelog">Changelog</th>
+						{if $shouldListCompatibleGameVersion}
+						<th class="validation">Validation</th>
+						{/if}
 						<th class="download">Download</th>
-						{if $shouldShowOneClickInstall}<th><abbr title="Requires game version v1.18.0-rc.1 or later, currently not supported on MacOS.">1-click mod install*</abbr></th>{/if}
+						{if $shouldShowOneClickInstall}
+						<th class="oneclick"><abbr title="Requires game version v1.18.0-rc.1 or later, currently not supported on MacOS.">1-click mod install*</abbr></th>
+						{/if}
 					</tr>
 				</thead>
 				<tbody>
 				{if !empty($releases)}
 					{foreach from=$releases item=release}
 						<tr data-assetid="{$release['assetId']}" {$release['status'] != RELEASE_STATUS_RELEASED ? 'class="'.stringifyReleaseStatusInternal($release['status']).'"' : ''}>
-							<td>
+							<td class="version">
 								{if isset($user) && (!$release['retractionReason'] || canModerate(null, $user)) && canEditMod($asset, $user)}
 									<a style="display:block;" href="/edit/release?assetid={$release['assetId']}">{formatSemanticVersion($release['version'])}</a>
 								{else}{formatSemanticVersion($release['version'])}{/if}
 							</td>
-							{if $shouldListCompatibleGameVersion}<td>
-								{$release['identifier']}
-							</td>
-							<td>
+							{if $shouldListCompatibleGameVersion}
+							<td class="identifier">{$release['identifier']}</td>
+							<td class="gameversion">
 								<div class="tags">
 								{foreach from=$release['compatibleGameVersionsFolded'] item=versionStr}
 									{if str_contains($versionStr, ' - ')}<span class="tag">{$versionStr}</span>
 									{else}<a href="/list/mod?gv[]={$versionStr}" class="tag" rel="tag">{$versionStr}</a>{/if}
 								{/foreach}
 								</div>
-							</td>{/if}
-							<td>{if !empty($release['file'])}{intval($release['file']['downloads'])}{/if}</td>
-							<td>{fancyDate($release['created'])}</td>
-							<td>{if $release['text'] || $release['retractionReason']}<label for="cl-trigger-{$release['assetId']}" class="button square cl-trigger">Show</label>{else}Empty{/if}</td>
-							{if $release['status'] === RELEASE_STATUS_RELEASED}
-								<td>{if !empty($release['file'])}<a class="button square ico-button mod-dl" href="{formatDownloadTrackingUrl($release['file'])}">{escapeHtml($release['file']['name'])}</a>{/if}</td>
-								{if $shouldShowOneClickInstall}<td>{if !empty($release['identifier'])}{include file="button-one-click-install"}{/if}</td>{/if}
-							{elseif $release['status'] === RELEASE_STATUS_RETRACTED}
-								<td {if $shouldShowOneClickInstall}colspan="2"{/if}><?= stringifyReleaseStatus($release['status']) ?></td>
-							{else}
-								<td {if $shouldShowOneClickInstall}colspan="2"{/if}><a href="/t/{$release['requestId']}" target="_blank"><?= stringifyReleaseStatus($release['status']) ?></a></td>
+							</td>
 							{/if}
+							<td class="downloads">{if $release['file']}{intval($release['file']['downloads'])}{/if}</td>
+							<td class="released">{fancyDate($release['created'])}</td>
+							<td class="changelog">{if $release['text'] || $release['retractionReason']}<label for="cl-trigger-{$release['assetId']}" class="button square cl-trigger">Show</label>{else}Empty{/if}</td>
+							<? if($shouldListCompatibleGameVersion): ?>
+								<td class="validation"><?
+									if($file = $release['file']) require(SRC_ROOT.'/templates/part-modgrade-shield.tpl');
+								?></td>
+							<? endif; ?>
+							<? if($release['status'] === RELEASE_STATUS_RELEASED): ?>
+								<td class="download"><? if($release['file']): ?><a class="button square ico-button mod-dl" href="<?= formatDownloadTrackingUrl($release['file']) ?>"><?= escapeHtml($release['file']['name']) ?></a><? endif; ?></td>
+								<? if($shouldShowOneClickInstall): ?><td class="oneclick"><? if(!empty($release['identifier'])): ?>{include file="button-one-click-install"}<? endif; ?></td><? endif; ?>
+							<? else:
+								$statusName = stringifyReleaseStatus($release['status']);
+								?><td class="download"<?= $shouldShowOneClickInstall ? ' colspan="2"' : '' ?>><?
+									if($release['status'] === RELEASE_STATUS_RETRACTED):
+										?><?= $statusName ?><?
+									else:
+										?><a href="/t/<?= $release['requestId'] ?>" target="_blank"><?= $statusName ?></a><?
+									endif;
+									?></td><?
+								endif;
+							?>
 						</tr>
 						{if $release['text'] || $release['retractionReason']}
 						<tr><td class="collapsable cl-changelog" colspan="{$changelogColspan}">

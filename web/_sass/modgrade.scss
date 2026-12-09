@@ -1,0 +1,14 @@
+#sym-mg-passed,
+#sym-mg-warning,
+#sym-mg-malware,
+#sym-mg-pending {
+	fill: none;
+	stroke-width: 1.75px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#sym-mg-passed  { stroke: var(--color-mg-passed ); }
+#sym-mg-warning { stroke: var(--color-mg-warning); }
+#sym-mg-malware { stroke: var(--color-mg-malware); }
+#sym-mg-pending { stroke: var(--color-mg-pending); }

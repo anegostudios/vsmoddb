@@ -83,7 +83,7 @@ if(!($fileId = filter_var($response['fileid'], FILTER_VALIDATE_INT))) {
 	terminate(HTTP_BAD_REQUEST, 'Bad fileid.');
 }
 
-if(!str_starts_with($response['url'], MODGRADE_BASE_URL)) {
+if(!str_starts_with($response['url'], MODGRADE_BASE_URL) || filter_var($response['url'], FILTER_VALIDATE_URL) === false) {
 	terminate(HTTP_BAD_REQUEST, 'Bad base url.');
 }
 $slug = substr($response['url'], strlen(MODGRADE_BASE_URL));
@@ -94,6 +94,12 @@ if(!modgradeParseStatus($response['result'], $status)) {
 
 if(!($checkedAt = DateTimeImmutable::createFromFormat(DateTime::ATOM, $response['checked_at']))) {
 	terminate(HTTP_BAD_REQUEST, 'Bad checked_at.');
+}
+
+foreach($response['reasons'] as $r) {
+	if(preg_match('^[a-z_]+$', $r) !== 1) {
+		terminate(HTTP_BAD_REQUEST, "Bad reason code '{$r}'.");
+	}
 }
 
 $oldData = $con->getRow('SELECT fileId, `status`, reviewed, reasonCodes, reasonDetails, checkedAt, slug FROM fileModgradeResults WHERE fileId = '.$fileId);

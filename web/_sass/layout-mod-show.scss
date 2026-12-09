@@ -45,23 +45,26 @@
 
 
 // If this is a mod the table has the "for came version column
-// Mod Version | (For Game Version) | Downloads | Released | Changelog | Download | (1 click Installer)
+// Mod Version | (For Game Version) | Downloads | Released | Changelog | (Validation) | Download | (1 click Installer)
 .release-table {
 	min-width: 900px;
 
 	td:not(.collapsable) { text-align: center; }
 
-	&.gv tr>td:nth-child(3) .tag { text-wrap: nowrap; }
-	/* download count */
-	&.gv tr>td:nth-child(4),
-	&.no-gv tr>td:nth-child(2) { text-align: right; }
-	/* release date */
-	&.gv tr>td:nth-child(5),
-	&.no-gv tr>td:nth-child(3) { text-wrap: nowrap; }
-	/* changelog button */
-	&.gv tr>td:nth-child(6),
-	&.no-gv tr>td:nth-child(4) {
-		&>* { width: 100%; text-align: center; }
+	td {
+		&.gameversion .tag { text-wrap: nowrap; }
+		&.downloads { text-align: right; }
+		&.released { text-wrap: nowrap; }
+		&.changelog>* { width: 100%; text-align: center; }
+
+		&.version,
+		&.identifier,
+		&.gameversion,
+		&.downloads,
+		&.released {
+			padding-left: .25em;
+			padding-right: .25em;
+		}
 	}
 	/* download button */
 	.mod-dl {
@@ -79,12 +82,6 @@
 				display: block;
 			}
 		}
-	}
-
-	&.oc td:not(.collapsable):nth-last-child(n+4),
-	&.no-oc td:not(.collapsable):nth-last-child(n+3) {
-		padding-left: .25em;
-		padding-right: .25em;
 	}
 
 	tr.retracted,
@@ -132,4 +129,10 @@
 
 .release-changelog {
 	padding: .25em;
+}
+
+.modgrade-shield {
+	width: 1.75em;
+	height: 1.75em;
+	vertical-align: center;
 }
