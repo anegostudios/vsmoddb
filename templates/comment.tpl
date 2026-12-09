@@ -18,7 +18,13 @@
 			</span>
 		{/if}
 	</div>
-	{if $comment['responseTo'] !== $comment['commentId']}<a class="reference" href="#cmt-{$comment['responseTo']}">@{escapeHtml($comment['parentUserName'])}: <span>{escapeHtml($comment['parentText'])}</span></a>{/if}
+	{if $comment['responseTo'] !== $comment['commentId']}
+		{if !$comment['parentDeleted'] || canModerate($comment['userId'], $user) || $asset['createdByUserId'] == $user['userId']}
+		<a class="reference" href="#cmt-{$comment['responseTo']}">@{escapeHtml($comment['parentUserName'])}: <span>{escapeHtml($comment['parentText'])}</span></a>
+		{else}
+		<span class="reference">[Reference Hidden]</span>
+		{/if}
+	{/if}
 	<div class="body">{postprocessCommentHtml($comment['text'])}</div>
 	{if $comment['deleted']}<span class="ribbon-tr">Hidden</span>{/if}
 </div>

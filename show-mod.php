@@ -184,7 +184,8 @@ $comments = $con->getAll(<<<SQL
 		COALESCE(c.responseTo, c.commentId) AS responseTo,
 		COALESCE(c.conversationRoot, c.commentId) AS conversationRoot, -- cannot insert this initially for its own row, so lets coalesce with its own id here
 		parent.textShort AS parentText,
-		parentUser.name AS parentUserName
+		parentUser.name AS parentUserName,
+		parent.deleted AS parentDeleted
 	FROM 
 		comments c 
 		JOIN users u ON u.userId = c.userId
