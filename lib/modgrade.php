@@ -126,7 +126,7 @@ function modgradeUploadReleaseInfo($info, &$errorMsg = null)
 	global $con; /** @var object $con */
 
 	$info['version'] = formatSemanticVersion(intval($info['version']));
-	$info['created_at'] = DateTimeImmutable::createFromFormat(SQL_DATE_FORMAT, $info['created_at'])->format(DateTime::ATOM);
+	$info['uploaded_at'] = DateTimeImmutable::createFromFormat(SQL_DATE_FORMAT, $info['uploaded_at'])->format(DateTime::ATOM);
 
 	$encodedBody = json_encode($info);
 
