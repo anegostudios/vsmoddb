@@ -179,7 +179,7 @@ function modgradeUploadReleaseInfo($info, &$errorMsg = null)
 		);
 	}
 	else { // error
-		$decodedResponse = json_decode($response);
+		$decodedResponse = json_decode($response, true, 5);
 		$errorMsg = $decodedResponse['error'] ?? 'Unknown error.';
 
 		error_log('[Modgrade] [Remote Error]: '.$response);
