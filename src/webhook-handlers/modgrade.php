@@ -22,6 +22,10 @@ function terminate($statusCode, $data = null)
 	exit();
 }
 
+if(!defined('WH_SECRET_MG_RECEIVE') || empty(WH_SECRET_MG_RECEIVE)) {
+	terminate(HTTP_INTERNAL_ERROR, 'Webhook not configured.');
+}
+
 if(count($urlparts) !== 0) {
 	terminate(HTTP_BAD_REQUEST, 'Bad request path.');
 }
