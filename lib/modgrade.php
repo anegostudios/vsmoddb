@@ -57,7 +57,7 @@ function modgradeComputeRequestHashV1($timestamp, #[SensitiveParameter] $secret,
 
 /**
  * https://modgrade.com/developers#reasons
- * @param string $reasonCode
+ * @param string $reasonCode - might get echoed if unknown
  * @return string
  */
 function modgradeFormatReason($reasonCode)
@@ -100,7 +100,7 @@ function modgradeFormatReason($reasonCode)
 		case 'checks_test_machine'        : return 'Warning: checks whether it runs on a test machine, a trick malware uses to hide from checks.';
 		case 'webcam_and_ip_lookup'       : return 'Warning: has code that reads a webcam, and looks up the public IP address.';
 		case 'risky_native_library'       : return 'Warning: a native library Modgrade does not know shows something risky in its calls or texts.';
-		default: return 'Unknown reason.';
+		default: return 'Unknown reason code: '.$reasonCode;
 	}
 }
 
