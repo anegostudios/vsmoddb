@@ -227,7 +227,9 @@ if(!empty($_POST['save'])) {
 				'filename'    => $firstAttachedFile['name'],
 				'uploaded_at' => $firstAttachedFile['created'],
 			];
-			modgradeUploadReleaseInfo($info, $modgradeError); // This writes to the db, but that is ok since its the last thing we are doing here before saving the release data.
+			if(!modgradeUploadReleaseInfo($info, $modgradeError)) { // This writes to the db, but that is ok since its the last thing we are doing here before saving the release data.
+				addMessage(MSG_CLASS_ERROR, 'Modgrade error: '.$modgradeError, true);
+			}
 		}
 	}
 	else {
