@@ -127,7 +127,7 @@ if(!empty($_POST['save'])) {
 
 	$oldReleaseData = $release;
 
-	$oldMsgCount = messagesCreateReferencePoint();
+	$msgsValidationStart = messagesCreateReferencePoint();
 
 	//
 	// Validate
@@ -208,7 +208,7 @@ if(!empty($_POST['save'])) {
 		}
 
 		// If the release itself is ok, but the caps are extensive, hold the release for review:
-		if(messagesNoneSoFar($oldMsgCount) && $firstAttachedFile && (!$release['releaseId'] || $oldReleaseData['attachedFile']['fileId'] !== $firstAttachedFile['fileId'])) {
+		if(messagesNoneSoFar($msgsValidationStart) && (!$release['releaseId'] || $oldReleaseData['attachedFile']['fileId'] !== $firstAttachedFile['fileId'])) {
 			if($firstAttachedFile['capabilities'] & MOD_CAPS_REQUIRING_REVIEW) {
 				$release['status'] = RELEASE_STATUS_AWAITING_REVIEW;
 			}
@@ -217,7 +217,7 @@ if(!empty($_POST['save'])) {
 			}
 		}
 
-		if(!empty(WH_SECRET_MG_SEND) && (!$release['releaseId'] || ($firstAttachedFile['fileId'] !== $oldReleaseData['attachedFile']['fileId']))) {
+		if(!empty(WH_SECRET_MG_SEND) && messagesNoneSoFar($msgsValidationStart) && (!$release['releaseId'] || ($firstAttachedFile['fileId'] !== $oldReleaseData['attachedFile']['fileId']))) {
 			$info = [
 				'fileid'      => $firstAttachedFile['fileId'],
 				'modid'       => $targetMod['modId'],
@@ -227,7 +227,7 @@ if(!empty($_POST['save'])) {
 				'filename'    => $firstAttachedFile['name'],
 				'uploaded_at' => $firstAttachedFile['created'],
 			];
-			modgradeUploadReleaseInfo($info, $modgradeError);
+			modgradeUploadReleaseInfo($info, $modgradeError); // This writes to the db, but that is ok since its the last thing we are doing here before saving the release data.
 		}
 	}
 	else {
@@ -246,7 +246,7 @@ if(!empty($_POST['save'])) {
 		}
 	}
 
-	if(messagesNoneSoFar($oldMsgCount)) { // no errors occurred
+	if(messagesNoneSoFar($msgsValidationStart)) { // no errors occurred
 		//
 		// Save
 		//
