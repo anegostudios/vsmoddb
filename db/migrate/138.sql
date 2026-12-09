@@ -1,4 +1,4 @@
-USE `moddb`;
+
 
 CREATE TABLE IF NOT EXISTS `auditLogs` (
 	`logId`            INT  UNSIGNED NOT NULL AUTO_INCREMENT,
