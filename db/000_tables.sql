@@ -213,6 +213,7 @@ CREATE TABLE IF NOT EXISTS `mods` (
   INDEX `trendingpoints_id` (`trendingPoints`, `modId`),
   INDEX `lastreleased_id` (`lastReleased`, `modId`),
   INDEX `downloads_id` (`downloads`, `modId`),
+  INDEX `follows_id` (`follows`, `modId`),
   FULLTEXT INDEX `ft_mods_search` (`summary`, `descriptionSearchable`),
   CONSTRAINT `FK_mods_assetId` FOREIGN KEY (`assetId`) REFERENCES `assets`(`assetId`) ON UPDATE CASCADE ON DELETE CASCADE,
   CONSTRAINT `FK_mods_cardLogoFileId` FOREIGN KEY (`cardLogoFileId`) REFERENCES `files`(`fileId`) ON UPDATE CASCADE ON DELETE SET NULL,
