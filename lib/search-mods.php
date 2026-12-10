@@ -5,6 +5,7 @@ const VALID_ORDER_BY_COLUMNS = [
 	'trendingPoints'    => ['m.trendingPoints', 'Most trending'   , 'Least trending'  ],
 	'downloads'         => ['m.downloads'     , 'Most downloaded' , 'Least downloaded'],
 	'comments'          => ['m.comments'      , 'Most comments'   , 'Least comments'  ],
+	'follows'           => ['m.follows'       , 'Most followed'   , 'Least followed'  ],
 	'name'              => ['a.name'          , 'Name descending' , 'Name ascending'  ],
 	'lastReleased'      => ['m.lastReleased'  , 'Recently updated', 'Least updated'   ],
 	'created'           => ['m.created'       , 'Recently added'  , 'First added'     ],
