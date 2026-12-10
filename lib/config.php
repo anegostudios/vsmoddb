@@ -82,4 +82,5 @@ _define_default('UPLOAD_LIMITS', [
 ]);
 
 _define_default('MODGRADE_BASE_URL', 'https://modgrade.com');
+_define_default('MODGRADE_REQUEST_TIMEOUT_MS', 5000);
 _define_default('WH_SECRET_MG_SEND', ''); // empty value = disable upload to modgrade

@@ -105,6 +105,10 @@ function modgradeFormatReason($reasonCode)
 }
 
 
+const MODGRADE_UPLOAD_ERROR_NONE = 0;
+const MODGRADE_UPLOAD_ERROR_DELAY = 1;
+const MODGRADE_UPLOAD_ERROR_CRITICAL = 2;
+
 /**
  * @param array{
  *   fileid: int,
@@ -119,7 +123,7 @@ function modgradeFormatReason($reasonCode)
  * @param string|null &$errorMsg
  * @param-out string|null $errorMsg
  * 
- * @return bool ok
+ * @return int error MODGRADE_UPLOAD_ERROR_*
  */
 function modgradeUploadReleaseInfo($info, &$errorMsg = null)
 {
@@ -144,6 +148,7 @@ function modgradeUploadReleaseInfo($info, &$errorMsg = null)
 			'X-Modgrade-Timestamp: '.$timestamp,
 			'X-Modgrade-Signature: v1='.$hash,
 		],
+		CURLOPT_TIMEOUT_MS => MODGRADE_REQUEST_TIMEOUT_MS,
 		CURLOPT_RETURNTRANSFER => true,
 	]);
 
@@ -155,11 +160,12 @@ function modgradeUploadReleaseInfo($info, &$errorMsg = null)
 				VALUES ('.intval($info['fileid']).', '.MODGRADE_STATUS_PENDING_RESPONSE.', 0, NULL, NULL, NOW(), NULL)'
 		);
 
+		$errorNumber = curl_errno($curl);
 		$errorMsg = curl_error($curl);
-		error_log('[Modgrade] [Local Error]: '.$errorMsg);
+		error_log("[Modgrade] [Local Error]: #{$errorNumber} {$errorMsg}");
 
 		curl_close($curl);
-		return false;
+		return MODGRADE_UPLOAD_ERROR_DELAY;
 	}
 	
 	$responseCode = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
@@ -171,12 +177,16 @@ function modgradeUploadReleaseInfo($info, &$errorMsg = null)
 			'INSERT INTO fileModgradeResults (fileId, `status`, reviewed, reasonCodes, reasonDetails, checkedAt, slug)
 				VALUES ('.intval($info['fileid']).', '.MODGRADE_STATUS_PENDING_RESPONSE.', 0, NULL, NULL, NOW(), NULL)'
 		);
+
+		return MODGRADE_UPLOAD_ERROR_NONE;
 	}
 	else if($responseCode === HTTP_TOO_MANY_REQUESTS && $responseCode === HTTP_SERVICE_UNAVAILABLE) {
 		$con->execute(
 			'INSERT INTO fileModgradeResults (fileId, `status`, reviewed, reasonCodes, reasonDetails, checkedAt, slug)
 				VALUES ('.intval($info['fileid']).', '.MODGRADE_STATUS_PENDING_REQUEST.', 0, NULL, NULL, NOW(), NULL)'
 		);
+
+		return MODGRADE_UPLOAD_ERROR_DELAY;
 	}
 	else { // error
 		$decodedResponse = json_decode($response, true, 5);
@@ -184,8 +194,6 @@ function modgradeUploadReleaseInfo($info, &$errorMsg = null)
 
 		error_log('[Modgrade] [Remote Error]: '.$response);
 
-		return false;
+		return MODGRADE_UPLOAD_ERROR_CRITICAL;
 	}
-
-	return true;
 }
