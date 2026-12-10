@@ -128,8 +128,6 @@ const MODGRADE_UPLOAD_ERROR_SLOW_DOWN = 3;
  */
 function modgradeUploadReleaseInfo($info, &$errorMsg = null)
 {
-	global $con; /** @var object $con */
-
 	$info['version'] = formatSemanticVersion(intval($info['version']));
 	$info['uploaded_at'] = DateTimeImmutable::createFromFormat(SQL_DATE_FORMAT, $info['uploaded_at'])->format(DateTime::ATOM);
 
@@ -156,10 +154,7 @@ function modgradeUploadReleaseInfo($info, &$errorMsg = null)
 	$response = curl_exec($curl);
 
 	if($response === false) {
-		$con->execute(
-			'INSERT INTO fileModgradeResults (fileId, `status`, reviewed, reasonCodes, reasonDetails, checkedAt, slug)
-				VALUES ('.intval($info['fileid']).', '.MODGRADE_STATUS_PENDING_REQUEST.', 0, NULL, NULL, NOW(), NULL)'
-		);
+		_modgradeQueueScan(intval($info['fileid']));
 
 		$errorNumber = curl_errno($curl);
 		$errorMsg = curl_error($curl);
@@ -174,22 +169,18 @@ function modgradeUploadReleaseInfo($info, &$errorMsg = null)
 	curl_close($curl);
 
 	if(200 <= $responseCode && $responseCode < 300) {
-		$con->execute(
-			'INSERT INTO fileModgradeResults (fileId, `status`, reviewed, reasonCodes, reasonDetails, checkedAt, slug)
-				VALUES ('.intval($info['fileid']).', '.MODGRADE_STATUS_PENDING_RESPONSE.', 0, NULL, NULL, NOW(), NULL)'
-		);
+		_modgradeQueueScan(intval($info['fileid']), MODGRADE_STATUS_PENDING_RESPONSE);
 
 		return MODGRADE_UPLOAD_ERROR_NONE;
 	}
 	else if($responseCode === HTTP_TOO_MANY_REQUESTS && $responseCode === HTTP_SERVICE_UNAVAILABLE) {
-		$con->execute(
-			'INSERT INTO fileModgradeResults (fileId, `status`, reviewed, reasonCodes, reasonDetails, checkedAt, slug)
-				VALUES ('.intval($info['fileid']).', '.MODGRADE_STATUS_PENDING_REQUEST.', 0, NULL, NULL, NOW(), NULL)'
-		);
+		_modgradeQueueScan(intval($info['fileid']));
 
 		return MODGRADE_UPLOAD_ERROR_SLOW_DOWN;
 	}
 	else { // error
+		_modgradeQueueScan(intval($info['fileid']));
+
 		$decodedResponse = json_decode($response, true, 5);
 		$errorMsg = $decodedResponse['error'] ?? 'Unknown error.';
 
@@ -197,4 +188,18 @@ function modgradeUploadReleaseInfo($info, &$errorMsg = null)
 
 		return MODGRADE_UPLOAD_ERROR_CRITICAL;
 	}
+}
+
+/**
+ * @param int $fileId
+ * @param int $status MODGRADE_STATUS_*
+ * @return void
+ */
+function _modgradeQueueScan($fileId, $status = MODGRADE_STATUS_PENDING_REQUEST)
+{
+	global $con; /** @var object $con */
+	$con->execute(
+		"INSERT INTO fileModgradeResults (fileId, `status`, reviewed, reasonCodes, reasonDetails, checkedAt, slug)
+			VALUES ($fileId, $status, 0, NULL, NULL, NOW(), NULL)"
+	);
 }
