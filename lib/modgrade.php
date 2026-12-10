@@ -105,9 +105,10 @@ function modgradeFormatReason($reasonCode)
 }
 
 
-const MODGRADE_UPLOAD_ERROR_NONE = 0;
-const MODGRADE_UPLOAD_ERROR_DELAY = 1;
-const MODGRADE_UPLOAD_ERROR_CRITICAL = 2;
+const MODGRADE_UPLOAD_ERROR_NONE      = 0;
+const MODGRADE_UPLOAD_ERROR_CRITICAL  = 1;
+const MODGRADE_UPLOAD_ERROR_DELAY     = 2;
+const MODGRADE_UPLOAD_ERROR_SLOW_DOWN = 3;
 
 /**
  * @param array{
@@ -157,7 +158,7 @@ function modgradeUploadReleaseInfo($info, &$errorMsg = null)
 	if($response === false) {
 		$con->execute(
 			'INSERT INTO fileModgradeResults (fileId, `status`, reviewed, reasonCodes, reasonDetails, checkedAt, slug)
-				VALUES ('.intval($info['fileid']).', '.MODGRADE_STATUS_PENDING_RESPONSE.', 0, NULL, NULL, NOW(), NULL)'
+				VALUES ('.intval($info['fileid']).', '.MODGRADE_STATUS_PENDING_REQUEST.', 0, NULL, NULL, NOW(), NULL)'
 		);
 
 		$errorNumber = curl_errno($curl);
@@ -186,7 +187,7 @@ function modgradeUploadReleaseInfo($info, &$errorMsg = null)
 				VALUES ('.intval($info['fileid']).', '.MODGRADE_STATUS_PENDING_REQUEST.', 0, NULL, NULL, NOW(), NULL)'
 		);
 
-		return MODGRADE_UPLOAD_ERROR_DELAY;
+		return MODGRADE_UPLOAD_ERROR_SLOW_DOWN;
 	}
 	else { // error
 		$decodedResponse = json_decode($response, true, 5);
