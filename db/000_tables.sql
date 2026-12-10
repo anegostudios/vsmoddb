@@ -132,6 +132,7 @@ CREATE TABLE IF NOT EXISTS `fileModgradeResults` (
   `checkedAt`     DATETIME      NOT NULL,
   `slug`          TEXT CHARACTER SET latin1 NULL,
   PRIMARY KEY (`fileId`),
+  INDEX `processingQueue`(`status`, `fileId`),
   CONSTRAINT `FK_fileModgradeResults_fileId` FOREIGN KEY (`fileId`) REFERENCES `files`(`fileId`) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
