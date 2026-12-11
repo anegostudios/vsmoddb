@@ -1,4 +1,12 @@
-{capture name="head"}
+<?php
+/**
+ * @var array $mod
+ * @var array $release
+ */
+
+$filesCanBeEdited = $release['status'] === RELEASE_STATUS_DRAFT || $release['status'] === RELEASE_STATUS_AWAITING_CHANGES;
+
+?>{capture name="head"}
 <link nonce="{$cspNonce}" href="/web/css/prism.min.css?version=0" rel="stylesheet" type="text/css">
 {/capture}
 {include file="header" hclass="innercontent with-buttons-bottom"}
@@ -99,7 +107,7 @@
 		{else}
 			<div class="editbox">
 				<label>Version Number</label>
-				<label for="inp-modversion" class="prefixed-input" data-prefix="v"><input id="inp-modversion" type="text" name="modversion" value="{$release['version']}" class="required" style="width: 10ch"{if !$canCurrentlyBeEdited} disabled{/if} /></label>
+				<label for="inp-modversion" class="prefixed-input" data-prefix="v"><input id="inp-modversion" type="text" name="modversion" value="{$release['version']}" class="required" style="width: 10ch"{if $release['status'] !== RELEASE_STATUS_DRAFT} disabled{/if} /></label>
 			</div>
 		{/if}
 		
@@ -129,8 +137,8 @@
 							</div>
 						</a>
 						<div class="buttons">
-							{if $canCurrentlyBeEdited}<label for="file-tgr-{$file['fileId']}" class="button" title="{if $file['assetId'] }Detach{else}Attach{/if}"><i class="bx"></i></label>{else}<span></span>{/if}
-							{if $canCurrentlyBeEdited || !$file['assetId']}<button type="button" class="delete" title="Delete"><i class="bx bx-trash"></i></button>{/if}
+							<? if($filesCanBeEdited): ?><label for="file-tgr-{$file['fileId']}" class="button" title="{if $file['assetId'] }Detach{else}Attach{/if}"><i class="bx"></i></label><? else: ?><span></span><? endif; ?>
+							<? if($filesCanBeEdited || !$file['assetId']): ?><button type="button" class="delete" title="Delete"><i class="bx bx-trash"></i></button><? endif; ?>
 						</div>
 					</div>
 				</li>
@@ -271,7 +279,7 @@
 		createEditor(R.getQ("textarea.editor"), tinymceSettings);
 	});
 
-	release_attachFileInteractions(<?= $uploadSizeLimit ?>, <?= json_encode(UPLOAD_LIMITS[ASSETTYPE_RELEASE]['allowedExtensions']) ?>, {$doFileValidation ? 'true' : 'false'}, {$canCurrentlyBeEdited ? 'true' : 'false'});
+	release_attachFileInteractions(<?= $uploadSizeLimit ?>, <?= json_encode(UPLOAD_LIMITS[ASSETTYPE_RELEASE]['allowedExtensions']) ?>, <?= $doFileValidation ? 'true' : 'false' ?>, <?= $filesCanBeEdited ? 'true' : 'false' ?>);
 </script>
 
 <script nonce="{$cspNonce}" type="text/javascript" src="/web/js/prism.min.js?v=0" data-manual=""></script>

@@ -52,7 +52,7 @@ else if(!empty($_REQUEST['modid'])) {
 	$release = [
 		'releaseId' => 0,
 		'assetId'   => 0,
-		'status'    => RELEASE_STATUS_RELEASED,
+		'status'    => RELEASE_STATUS_DRAFT,
 		'numSaved'  => 0,
 		'compatibleGameVersions' => [],
 		'retractionReason' => null,
@@ -83,12 +83,9 @@ if($release['releaseId']) {
 		LEFT JOIN modPeekResults mpr ON mpr.fileId = f.fileId
 		WHERE f.assetId = ?
 	SQL, [$release['assetId']]);
-
-	$canCurrentlyBeEdited = $release['status'] === RELEASE_STATUS_AWAITING_CHANGES; // all other cases should be readonly
 }
 else {
 	$attachedFilesInOrder = [];
-	$canCurrentlyBeEdited = true;
 }
 
 // hovering files
@@ -134,27 +131,43 @@ if(!empty($_POST['save'])) {
 	// Validate
 	//
 
-	if(!$canCurrentlyBeEdited) {
-		addMessage(MSG_CLASS_ERROR, 'This release is public and cannot be edited.');
-	}
-
 	if(isset($_POST['text'])) {
-		$release['text'] = trimHtml(sanitizeHtml($_POST['text']));
+		$newText = null;
+		if($release['status'] === RELEASE_STATUS_DRAFT || ($newText = trimHtml(sanitizeHtml($_POST['text']))) != $release['text']) {
+			if($release['status'] !== RELEASE_STATUS_DRAFT && ((time() - DateTimeImmutable::createFromFormat(SQL_DATE_FORMAT, $release['created'])->getTimestamp()) > MOD_RELEASE_TEXT_EDIT_DEADLINE_MINS * 60)) {
+				addMessage(MSG_CLASS_ERROR, 'You can only edit the changelog of releases for the first '.MOD_RELEASE_TEXT_EDIT_DEADLINE_MINS.' minutes. It has been reset.');
+			}
+			else {
+				$release['text'] = $newText ?? trimHtml(sanitizeHtml($_POST['text']));
 
-		$textLen = strlen($release['text']);
-		if($textLen > 65535) { // TEXT column max length in assets.text
-			$sizeKb = floor($textLen / 1024);
-			$reason = "Excessive size ({$sizeKb}KB).";
-			if(str_contains($release['text'], 'src="data:image')) $reason .= " You cannot paste large images directly. If you need a large image, upload it to an external site and link to that.";
-			addMessage(MSG_CLASS_ERROR, $reason);
+				$textLen = strlen($release['text']);
+				if($textLen > 65535) { // TEXT column max length in assets.text
+					$sizeKb = floor($textLen / 1024);
+					$reason = "Excessive size ({$sizeKb}KB).";
+					if(str_contains($release['text'], 'src="data:image')) $reason .= " You cannot paste large images directly. If you need a large image, upload it to an external site and link to that.";
+					addMessage(MSG_CLASS_ERROR, $reason);
+				}
+			}
 		}
 	}
 
 	// Files:
 	$oldReleaseData['attachedFile'] = reset($attachedFilesInOrder);
 
-	// assetId = -1 : Needs to be fake, releases currently being created do not have a assetid to attach to.
-	processFileChanges($mergedFiles, $attachedFilesInOrder, ASSETTYPE_RELEASE, $release['assetId'] ?: -1, $filesToDelete);
+	if($release['status'] === RELEASE_STATUS_DRAFT || $release['status'] === RELEASE_STATUS_AWAITING_CHANGES) {
+		// assetId = -1 : Needs to be fake, releases currently being created do not have a assetid to attach to.
+		processFileChanges($mergedFiles, $attachedFilesInOrder, ASSETTYPE_RELEASE, $release['assetId'] ?: -1, $filesToDelete);
+	}
+	else {
+		$filesToAttach = getInputArrayOfInts(INPUT_POST, 'attachedFileIds') ?? [];
+		if(array_diff(array_keys($attachedFilesInOrder), $filesToAttach)) {
+			addMessage(MSG_CLASS_ERROR, 'This release is public and its files cannot be edited.');
+		}
+		else {
+			// Might still want to delete hovering files, that's ok:
+			processFileChanges($mergedFiles, $attachedFilesInOrder, ASSETTYPE_RELEASE, $release['assetId'] ?: -1, $filesToDelete);
+		}
+	}
 
 	assert(UPLOAD_LIMITS[ASSETTYPE_RELEASE]['attachmentCount'] === 1);
 	if (!$attachedFilesInOrder) {
@@ -208,16 +221,6 @@ if(!empty($_POST['save'])) {
 			addMessage(MSG_CLASS_ERROR, 'Missing compatible game versions.');
 		}
 
-		// If the release itself is ok, but the caps are extensive, hold the release for review:
-		if(messagesNoneSoFar($msgsValidationStart) && (!$release['releaseId'] || $oldReleaseData['attachedFile']['fileId'] !== $firstAttachedFile['fileId'])) {
-			if($firstAttachedFile['capabilities'] & MOD_CAPS_REQUIRING_REVIEW) {
-				$release['status'] = RELEASE_STATUS_AWAITING_REVIEW;
-			}
-			else {
-				$release['status'] = RELEASE_STATUS_RELEASED;
-			}
-		}
-
 		if(!empty(WH_SECRET_MG_SEND) && messagesNoneSoFar($msgsValidationStart) && (!$release['releaseId'] || ($firstAttachedFile['fileId'] !== $oldReleaseData['attachedFile']['fileId']))) {
 			$info = [
 				'fileid'      => $firstAttachedFile['fileId'],
@@ -230,6 +233,16 @@ if(!empty($_POST['save'])) {
 			];
 			if(modgradeUploadReleaseInfo($info, $modgradeError) === MODGRADE_UPLOAD_ERROR_CRITICAL) { // This writes to the db, but that is ok since its the last thing we are doing here before saving the release data.
 				addMessage(MSG_CLASS_ERROR, 'Modgrade error: '.$modgradeError, true);
+			}
+		}
+
+		// If the release itself is ok, but the caps are extensive, hold the release for review:
+		if(messagesNoneSoFar($msgsValidationStart) && (!$release['releaseId'] || $oldReleaseData['attachedFile']['fileId'] !== $firstAttachedFile['fileId'])) {
+			if($firstAttachedFile['capabilities'] & MOD_CAPS_REQUIRING_REVIEW) {
+				$release['status'] = RELEASE_STATUS_AWAITING_REVIEW;
+			}
+			else {
+				$release['status'] = RELEASE_STATUS_RELEASED;
 			}
 		}
 	}
@@ -247,6 +260,10 @@ if(!empty($_POST['save'])) {
 				$release['version'] = $version;
 			}
 		}
+	}
+
+	if($release['status'] === RELEASE_STATUS_DRAFT && messagesNoneSoFar($msgsValidationStart)) {
+		$release['status'] = RELEASE_STATUS_RELEASED;
 	}
 
 	if(messagesNoneSoFar($msgsValidationStart)) { // no errors occurred
@@ -336,7 +353,7 @@ else { // new release
 	}
 }
 
-if(!$canCurrentlyBeEdited) {
+if($release['releaseId'] && $release['status'] !== '') {
 	$mergedFiles = array_filter($mergedFiles, fn($file) => $file['assetId']); // hide hovering files if we cannot't edit the release
 }
 
@@ -419,7 +436,6 @@ $view->assign('allGameVersionsTree', $allGameVersionsTree, null, true);
 
 $view->assign('mod', $targetMod);
 $view->assign('doFileValidation', ($targetMod["category"] & CATEGORY__MASK) === CATEGORY_GAME_MOD, null, true);
-$view->assign('canCurrentlyBeEdited', $canCurrentlyBeEdited, null, true);
 $view->assign('attachedFileRequiresReview', $firstAttachedFile && $firstAttachedFile['capabilities'] & MOD_CAPS_REQUIRING_REVIEW, null, true);
 $view->assign('release', $release);
 $view->assign('files', $mergedFiles);
