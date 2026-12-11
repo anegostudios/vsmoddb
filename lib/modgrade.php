@@ -200,6 +200,8 @@ function _modgradeQueueScan($fileId, $status = MODGRADE_STATUS_PENDING_REQUEST)
 	global $con; /** @var object $con */
 	$con->execute(
 		"INSERT INTO fileModgradeResults (fileId, `status`, reviewed, reasonCodes, reasonDetails, checkedAt, slug)
-			VALUES ($fileId, $status, 0, NULL, NULL, NOW(), NULL)"
+			VALUES ($fileId, $status, 0, NULL, NULL, NOW(), NULL)
+		ON DUPLICATE KEY UPDATE
+			`status` = $status"
 	);
 }
