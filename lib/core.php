@@ -1217,6 +1217,7 @@ function stringifyModStatusInternal($status)
 }
 
 
+const RELEASE_STATUS_DRAFT            = 0;
 const RELEASE_STATUS_AWAITING_REVIEW  = 1;
 const RELEASE_STATUS_AWAITING_CHANGES = 2;
 const RELEASE_STATUS_RELEASED         = 3;
@@ -1230,6 +1231,7 @@ const RELEASE_STATUS_NOT_ACCEPTABLE   = 5;
 function stringifyReleaseStatus($status)
 {
 	switch($status) {
+		case RELEASE_STATUS_DRAFT:            return 'Draft';
 		case RELEASE_STATUS_AWAITING_REVIEW:  return 'Awaiting Review';
 		case RELEASE_STATUS_AWAITING_CHANGES: return 'Awaiting Changes';
 		case RELEASE_STATUS_RELEASED:         return 'Released';
@@ -1246,6 +1248,7 @@ function stringifyReleaseStatus($status)
 function stringifyReleaseStatusInternal($status)
 {
 	switch($status) {
+		case RELEASE_STATUS_DRAFT:            return 'draft';
 		case RELEASE_STATUS_AWAITING_REVIEW:  return 'awaiting-review';
 		case RELEASE_STATUS_AWAITING_CHANGES: return 'awaiting-changes';
 		case RELEASE_STATUS_RELEASED:         return 'released';
