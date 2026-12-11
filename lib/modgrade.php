@@ -202,6 +202,6 @@ function _modgradeQueueScan($fileId, $status = MODGRADE_STATUS_PENDING_REQUEST)
 		"INSERT INTO fileModgradeResults (fileId, `status`, reviewed, reasonCodes, reasonDetails, checkedAt, slug)
 			VALUES ($fileId, $status, 0, NULL, NULL, NOW(), NULL)
 		ON DUPLICATE KEY UPDATE
-			`status` = $status"
+			`status` = $status, checkedAt = NOW()"
 	);
 }
