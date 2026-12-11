@@ -135,7 +135,7 @@ function modgradeUploadReleaseInfo($info, &$errorMsg = null)
 
 	$timestamp = time();
 
-	$hash = modgradeComputeRequestHashV1($timestamp, WH_SECRET_MG_RECEIVE, $encodedBody);
+	$hash = modgradeComputeRequestHashV1($timestamp, WH_SECRET_MG_SEND, $encodedBody);
 
 	$curl = curl_init();
 	curl_setopt_array($curl, [
