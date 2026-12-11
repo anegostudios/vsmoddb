@@ -30,10 +30,9 @@ if(count($urlparts) !== 0) {
 	terminate(HTTP_BAD_REQUEST, 'Bad request path.');
 }
 
-if(count($urlparts) !== 0) {
-	header('Allow: POST', true, HTTP_WRONG_METHOD);
-	header('Content-Type: application/json');
-	exit('{"reason" => "Bad method."}');
+if($_SERVER['REQUEST_METHOD'] !== 'POST') {
+	header('Allow: POST', true);
+	terminate(HTTP_WRONG_METHOD, 'Bad method.');
 }
 
 if($_SERVER['HTTP_CONTENT_TYPE'] !== 'application/json') {
