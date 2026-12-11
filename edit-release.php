@@ -17,7 +17,6 @@ require(SRC_ROOT.'/lib/file.php');
 require(SRC_ROOT.'/lib/modgrade.php');
 
 $targetMod = null;
-$pushedErrorForCurrentFile = false; // This is here so we can push the errors even if the file is not submitted, but dont duplicate the error message in case it is.
 
 // /edit/release/?assetid=32 (edit existing release)
 if(!empty($_REQUEST['assetid'])) {
@@ -117,6 +116,8 @@ foreach($hoveringFiles as $fileId => &$file) {
 	$mergedFiles[$fileId] = &$file;
 }
 unset($file);
+
+$firstAttachedFile = null;
 
 //
 // Actions
@@ -317,9 +318,21 @@ if($release['releaseId']) {
 	$compatibleGameVersions = $con->getCol('SELECT gameVersion FROM modReleaseCompatibleGameVersions WHERE releaseId = ?', $release['releaseId']);
 	$release['compatibleGameVersions'] = array_flip(array_map('intval', $compatibleGameVersions));
 }
-else {
-	if(!$pushedErrorForCurrentFile && !empty(reset($mergedFiles)['errors'])) {
-		addMessage(MSG_CLASS_ERROR, 'There are issues with the current file: '.$mergedFiles[0]['errors'], true);
+else { // new release
+	// Pre-select values from hovering file, but only if we only have one file:
+	if(!$firstAttachedFile && count($mergedFiles) === 1) {
+		$firstAttachedFile = &$mergedFiles[array_key_first($mergedFiles)];
+		$firstAttachedFile['assetId'] = -1;
+	}
+
+	if($firstAttachedFile) {
+		if(!empty($firstAttachedFile['errors'])) {
+			addMessage(MSG_CLASS_ERROR, 'There are issues with the current file: '.$firstAttachedFile['errors'], true);
+		}
+
+		if(isset($newCompatibleGameVersions)) {  // for post bounce
+			$release['compatibleGameVersions'] = array_flip($newCompatibleGameVersions);
+		}
 	}
 }
 
@@ -358,20 +371,15 @@ SQL) : [];
 
 if(!$release['releaseId']) {
 	if(($targetMod['category'] & CATEGORY__MASK) === CATEGORY_GAME_MOD) {
-		// Pre-select values from hovering file, but only if this is a post-bounce or we only have one file:
-		$candidateFile = null;
-		if(!empty($firstAttachedFile)) $candidateFile = $firstAttachedFile;
-		else if(count($mergedFiles) === 1) $candidateFile = reset($mergedFiles);
-
-		if($candidateFile) {
-			if($candidateFile['capabilities'] & MOD_CAPS_REQUIRING_REVIEW) {
+		if($firstAttachedFile) {
+			if($firstAttachedFile['capabilities'] & MOD_CAPS_REQUIRING_REVIEW) {
 				addMessage(MSG_CLASS_WARN, 'This mod uses potentially dangerous features of the dotnet runtime and will require manual review.<br>A request for review will be submitted for you automatically after completing the release.', false);
 			}
 
-			$release['identifier'] = $candidateFile['modIdentifier'];
-			$release['version']    = intval($candidateFile['modVersion']);
+			$release['identifier'] = $firstAttachedFile['modIdentifier'];
+			$release['version']    = intval($firstAttachedFile['modVersion']);
 
-			if(!$release['compatibleGameVersions'] && ($minCompat = findMinCompatibleGameVersion($candidateFile['rawDependencies'])) && $minCompat !== null) {
+			if(!$release['compatibleGameVersions'] && ($minCompat = findMinCompatibleGameVersion($firstAttachedFile['rawDependencies'])) && $minCompat !== null) {
 				$detectedCompat = [];
 				foreach($allGameVersions as $version) { // Order is descending, so the filter is trivial.
 					if($version['version'] >= $minCompat) $detectedCompat[] = $version['version'];
@@ -412,7 +420,7 @@ $view->assign('allGameVersionsTree', $allGameVersionsTree, null, true);
 $view->assign('mod', $targetMod);
 $view->assign('doFileValidation', ($targetMod["category"] & CATEGORY__MASK) === CATEGORY_GAME_MOD, null, true);
 $view->assign('canCurrentlyBeEdited', $canCurrentlyBeEdited, null, true);
-$view->assign('attachedFileRequiresReview', !empty($firstAttachedFile) && $firstAttachedFile['capabilities'] & MOD_CAPS_REQUIRING_REVIEW, null, true);
+$view->assign('attachedFileRequiresReview', $firstAttachedFile && $firstAttachedFile['capabilities'] & MOD_CAPS_REQUIRING_REVIEW, null, true);
 $view->assign('release', $release);
 $view->assign('files', $mergedFiles);
 
