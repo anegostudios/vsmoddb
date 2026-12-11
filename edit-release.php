@@ -76,7 +76,7 @@ if(!canEditMod($targetMod, $user))   showErrorPage(HTTP_FORBIDDEN);
 
 if($release['releaseId']) {
 	$attachedFilesInOrder = $con->getAssoc(<<<SQL
-		SELECT f.fileId, f.assetId, f.assetTypeId, f.name, f.created, f.size, f.cdnPath, f.sha256,
+		SELECT f.fileId, f.assetId, f.assetTypeId, f.name, f.created, f.size, f.cdnPath, HEX(f.sha256) AS sha256,
 			mpr.modIdentifier, mpr.modVersion, mpr.capabilities, mpr.rawDependencies,
 			f.userId, `owner`.name AS ownerName
 		FROM files f
@@ -95,7 +95,7 @@ else {
 // hovering files
 $foldedTypes = implode(',', UPLOAD_LIMITS[ASSETTYPE_RELEASE]['allowedTypes']);
 $hoveringFiles = $con->getAssoc(<<<SQL
-	SELECT f.fileId, f.assetId, f.name, f.created, f.size, f.cdnPath, f.sha256,
+	SELECT f.fileId, f.assetId, f.name, f.created, f.size, f.cdnPath, HEX(f.sha256) AS sha256,
 		mpr.modIdentifier, mpr.modVersion, mpr.capabilities, mpr.errors, mpr.rawDependencies,
 		f.userId, `owner`.name AS ownerName
 	FROM files f
