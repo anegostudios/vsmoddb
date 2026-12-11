@@ -373,7 +373,7 @@ if(!$release['releaseId']) {
 	if(($targetMod['category'] & CATEGORY__MASK) === CATEGORY_GAME_MOD) {
 		if($firstAttachedFile) {
 			if($firstAttachedFile['capabilities'] & MOD_CAPS_REQUIRING_REVIEW) {
-				addMessage(MSG_CLASS_WARN, 'This mod uses potentially dangerous features of the dotnet runtime and will require manual review.<br>A request for review will be submitted for you automatically after completing the release.', false);
+				addMessage(MSG_CLASS_WARN.' msg-require-review', 'This mod uses potentially dangerous features of the dotnet runtime and will require manual review.<br>A request for review will be submitted for you automatically after completing the release.', false);
 			}
 
 			$release['identifier'] = $firstAttachedFile['modIdentifier'];
