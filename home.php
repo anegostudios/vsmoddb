@@ -48,7 +48,7 @@ if (!empty($user)) {
 			LEFT JOIN files AS logo ON logo.fileId = m.cardLogoFileId
 			LEFT JOIN modReleases rd ON rd.releaseId = (SELECT releaseId FROM modReleases WHERE modId = m.modId ORDER BY created DESC LIMIT 1)
 		WHERE
-			a.statusId = ".STATUS_RELEASED."
+			a.statusId IN (".STATUS_RELEASED.", ".STATUS_LOCKED_KEEP_API_ACCESS.")
 		ORDER BY
 			releaseDate DESC
 	", [$user['userId']]);

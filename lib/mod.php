@@ -103,8 +103,8 @@ function updateMod($oldModData, $mod, $currentlyBeingTransferredTo, $filesInOrde
 	}
 
 
-	if($oldModData['statusId'] == STATUS_LOCKED) {
-		if($mod['statusId'] != STATUS_LOCKED) {
+	if($oldModData['statusId'] == STATUS_LOCKED || $oldModData['statusId'] == STATUS_LOCKED_KEEP_API_ACCESS) {
+		if($mod['statusId'] !== $oldModData['statusId']) {
 			// Send unlock notification to the modder:
 			$con->execute("INSERT INTO notifications (kind, recordId, userId) values (?, ?, ?)", [NOTIFICATION_MOD_UNLOCKED, $modId, $mod['createdByUserId']]);
 			

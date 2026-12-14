@@ -1173,9 +1173,10 @@ function stringifyCategory($category)
 const ASSETTYPE_MOD = 1;
 const ASSETTYPE_RELEASE = 2;
 
-const STATUS_DRAFT = 1;
-const STATUS_RELEASED = 2;
-const STATUS_LOCKED = 4;
+const STATUS_DRAFT                  = 1;
+const STATUS_RELEASED               = 2;
+const STATUS_LOCKED                 = 4;
+const STATUS_LOCKED_KEEP_API_ACCESS = 5;
 
 /**
  * @param int $status
@@ -1184,9 +1185,10 @@ const STATUS_LOCKED = 4;
 function stringifyStatus($status)
 {
 	switch($status) {
-		case STATUS_DRAFT:    return 'Draft';
-		case STATUS_RELEASED: return 'Releasesd';
-		case STATUS_LOCKED:   return 'Locked';
+		case STATUS_DRAFT:                  return 'Draft';
+		case STATUS_RELEASED:               return 'Releasesd';
+		case STATUS_LOCKED:                 return 'Locked';
+		case STATUS_LOCKED_KEEP_API_ACCESS: return 'Locked';
 		default: return strval($status);
 	}
 }

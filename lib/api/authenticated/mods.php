@@ -126,6 +126,8 @@ switch($urlparts[1]) {
 		$reason = trimHtml(sanitizeHtml($reason));
 		if(!$reason) fail(HTTP_BAD_REQUEST, 'Reason must not be empty.');
 
+		$keepApiAccess = filter_input(INPUT_POST, 'keepApi', FILTER_VALIDATE_BOOLEAN);
+
 		$modData = $con->getRow(<<<SQL
 			SELECT m.assetId, a.createdByUserId
 			FROM mods m
@@ -136,7 +138,7 @@ switch($urlparts[1]) {
 
 		$con->startTrans();
 		// @security: assetid comes from the db and is an int, therefore sql inert. 
-		$con->execute('UPDATE assets SET statusId = '.STATUS_LOCKED.' WHERE assetId = '.$modData['assetId']);
+		$con->execute('UPDATE assets SET statusId = '.($keepApiAccess ? STATUS_LOCKED_KEEP_API_ACCESS : STATUS_LOCKED).' WHERE assetId = '.$modData['assetId']);
 		logAuditEvent(AUDIT_LOG_KIND_MOD_CHANGE_STATUS, $modId, $reason, AUDIT_LOG_FLAG_MODACTION);
 
 		logModeratorAction($modData['createdByUserId'], $user['userId'], MODACTION_KIND_LOCK, $modId, SQL_DATE_FOREVER, $reason);

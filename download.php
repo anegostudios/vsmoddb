@@ -14,7 +14,7 @@ $file = $con->getRow(<<<SQL
 	WHERE f.fileId = ?
 SQL, [$fileId]);
 if(!$file) showErrorPage(HTTP_NOT_FOUND, 'File not found.');
-if(!$file['assetId'] && (empty($user) || $file['userId'] !== $user['userId']) /*TODO(Rennorb) @cleanup: remove cast to int, do it globally. */) showErrorPage(HTTP_NOT_FOUND, 'File not found.'); // floating files are only accessible for the users that uploaded them
+if(!$file['assetId'] && (empty($user) || $file['userId'] !== $user['userId'])) showErrorPage(HTTP_NOT_FOUND, 'File not found.'); // floating files are only accessible for the users that uploaded them
 if($file['retractionReason'] && (empty($user) || !canModerate(null, $user))) showErrorPage(HTTP_GONE, '<h4>This release has been retracted. Reason:</h4>'.$file['retractionReason'], false, true);
 
 if(!DB_READONLY) {

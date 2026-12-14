@@ -119,7 +119,7 @@ $stati = [
 	STATUS_RELEASED  => 'Published',
 	//STATUS_LOCKED    => 'Locked',
 ];
-if($mod['statusId'] == STATUS_LOCKED) $stati[STATUS_LOCKED] = 'Locked';
+if($mod['statusId'] === STATUS_LOCKED || $mod['statusId'] === STATUS_LOCKED_KEEP_API_ACCESS) $stati[$mod['statusId']] = 'Locked';
 
 $modCategories = [
 	// CATEGORY_NOT_SPECIFIED skipped, it's not a valid input
@@ -160,11 +160,11 @@ else if(!empty($_POST['save'])) {
 		addMessage(MSG_CLASS_WARN, "The new status is not valid and has been reset.");
 		$mod['statusId'] = $oldModData['statusId'];
 	}
-	if($oldModData['statusId'] == STATUS_LOCKED) {
-		if($mod['statusId'] !== STATUS_LOCKED) {
+	if($oldModData['statusId'] === STATUS_LOCKED || $oldModData['statusId'] === STATUS_LOCKED_KEEP_API_ACCESS) {
+		if($mod['statusId'] !== $oldModData['statusId']) {
 			if(!canModerate(null, $user)) {
 				addMessage(MSG_CLASS_ERROR, "Only moderators may change the state of a locked mod.");
-				$mod['statusId'] = STATUS_LOCKED;
+				$mod['statusId'] = $oldModData['statusId'];
 			}
 		}
 	}
@@ -546,7 +546,7 @@ else if(!empty($_POST['delete'])) {
 
 switch($_COOKIE['saved'] ?? '') {
 	case SAVE_MSG_DEFAULT: {
-		if($mod['statusId'] == STATUS_LOCKED && !canModerate(null, $user)) {
+		if(($mod['statusId'] === STATUS_LOCKED || $mod['statusId'] === STATUS_LOCKED_KEEP_API_ACCESS) && !canModerate(null, $user)) {
 			addMessage(MSG_CLASS_OK, "Submitted for review!");
 		}
 		else {
@@ -577,7 +577,7 @@ switch($_COOKIE['saved'] ?? '') {
 }
 
 
-if($mod['statusId'] == STATUS_LOCKED) {
+if($mod['statusId'] === STATUS_LOCKED || $mod['statusId'] === STATUS_LOCKED_KEEP_API_ACCESS) {
 	$lockInfo = $con->getRow('
 		SELECT rec.reason, n.notificationId
 		FROM moderationRecords rec

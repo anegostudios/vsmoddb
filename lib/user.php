@@ -124,7 +124,7 @@ function canEditMod($mod, $user, $includeTeam = true)
 function canDeleteAsset($asset, $user)
 {
 	return isset($user['userId']) && (
-		   ($user['userId'] == $asset['createdByUserId'] && $asset['statusId'] != STATUS_LOCKED)
+		   ($user['userId'] == $asset['createdByUserId'] && $asset['statusId'] != STATUS_LOCKED && $asset['statusId'] != STATUS_LOCKED_KEEP_API_ACCESS)
 		|| $user['roleCode'] == 'admin' || $user['roleCode'] == 'moderator'
 	);
 }

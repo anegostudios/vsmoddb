@@ -37,7 +37,7 @@
 
 		<div class="editbox short">
 			<label><abbr title="Only mods with Status 'Published' are publicly visible">Status</abbr></label>
-			<select name="statusId"{if $mod['statusId'] == STATUS_LOCKED && !canModerate(null, $user)} disabled="true"{/if} noSearch="noSearch">
+			<select name="statusId"{if ($mod['statusId'] == STATUS_LOCKED || $mod['statusId'] == STATUS_LOCKED_KEEP_API_ACCESS) && !canModerate(null, $user)} disabled="true"{/if} noSearch="noSearch">
 				{foreach from=$stati item=name key=status}
 					<option value="{$status}"{if $mod['statusId'] == $status} selected="selected"{/if}>{$name}</option>
 				{/foreach}
@@ -264,12 +264,23 @@
 		<h1>Lock Mod</h1>
 		<p>Are you sure want to lock this mod?</p>
 		<p>Locking a mod will <b>disable automatic downloads</b> for the duration and <b>cannot be lifted by a normal contributor</b>.</p>
+		<p>This will essentially <b>brick any servers</b> that already have this mod installed for the duration!</p>
 		<p>
 			Please provide a reason for locking this mod.<br/>
 			This reason will be displayed to the mod author and logged.<br/>
 			The reason message should contain information on how the author can get their mod to be unlocked again.
 		</p>
 		<textarea name="reason"></textarea>
+
+		<div style="margin-top: 1em;">
+			
+			<label><label class="toggle" for="ch-a-opaque"><input id="ch-a-opaque" type="checkbox" name="keepApi" /></label> Keep api access enabled despite locking</label>
+			<p>
+				If this option is checked, automatic downloads wil not be prevented and servers will not get bricked by this lock.<br/>
+				The mod page will still be removed from public listing for the duration.
+			</p>
+		</div>
+
 		<input type="hidden" name="at" value="{$user['actionToken']}">
 		<div class="buttons">
 			<button class="button large btndelete shine moderator" id="lock-subm" onclick="return false;">Lock</button>
@@ -280,7 +291,7 @@
 {/if}
 
 <div class="buttons">
-	<a class="button large submit shine" href="javascript:submitForm(0)">{if $mod['statusId'] != STATUS_LOCKED || canModerate(null, $user)}Save{else}Request Review{/if}</a>
+	<a class="button large submit shine" href="javascript:submitForm(0)">{if ($mod['statusId'] != STATUS_LOCKED && $mod['statusId'] != STATUS_LOCKED_KEEP_API_ACCESS) || canModerate(null, $user)}Save{else}Request Review{/if}</a>
 
 	{if canModerate(null, $user) && $mod['modId']}
 		<button class="button large shine moderator" style="height:unset;" data-opens-dialog="lock-mdl" onclick="return false;">Lock Mod...</button>
