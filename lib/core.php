@@ -245,7 +245,7 @@ function _htmLawed_sanitize_node($elementName, $attributes = 0) {
 
 	switch($elementName) {
 		case 'iframe': {
-			if(empty($attributes['src']) || !preg_match('#//(?:www\.)?youtube(?:-nocookie)?\.com/embed#i', $attributes['src'])) {
+			if(empty($attributes['src']) || !preg_match('#//(?:www\.)?youtu(?:be(?:-nocookie)?\.com/(?:embed/|watch\?v=)|\.be/)([\w-]{1,20})#i', $attributes['src'], $matches)) {
 				$removeDepth = 1;
 				return '';
 			}
@@ -253,7 +253,7 @@ function _htmLawed_sanitize_node($elementName, $attributes = 0) {
 			static $allowedKeys = ['width' => 1, 'height' => 1];
 			$attributes = array_intersect_key($attributes, $allowedKeys);
 			// Strip unnecessary params from url and turn it into a no-cookie link:
-			$attributes['src'] = '//www.youtube-nocookie.com'.parse_url($attributes['src'], PHP_URL_PATH);
+			$attributes['src'] = '//www.youtube-nocookie.com/embed/'.$matches[1];
 			// Strip autoplay and other telemetry gunk:
 			$attributes['allowfullscreen'] = '';
 			$attributes['allow'] = 'encrypted-media; picture-in-picture; web-share; clipboard-write';
