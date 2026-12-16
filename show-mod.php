@@ -250,15 +250,17 @@ unset($comment);
 
 $view->assign("comments", $comments, null, true);
 
-if((!empty($user) && canEditMod($asset, $user))) {
-	$statusFilter =  '';
-	$ticketJoin = 'LEFT JOIN moderationRequests mr ON mr.kind = '.MOD_REQUEST_KIND_MANUAL_REVIEW.' AND referenceId = r.releaseId';
-	$ticketSelect = ', mr.requestId';
+$shouldShowValidationResults = !empty($user) && canModerate(null, $user);
+
+if((!empty($user) && canEditMod($asset, $user))) { // also implied by $shouldShowValidationResults
+	$sqlAdditionalSelect = ', mr.requestId, COALESCE(mr.stateFlags, 0) AS mrStateFlags';
+	$sqlAdditionalJoin = 'LEFT JOIN moderationRequests mr ON mr.kind = '.MOD_REQUEST_KIND_MANUAL_REVIEW.' AND referenceId = r.releaseId';
+	$sqlAdditionalWhere =  '';
 }
-else {
-	$statusFilter = 'AND r.status IN ('.RELEASE_STATUS_RELEASED.', '.RELEASE_STATUS_RETRACTED.')';
-	$ticketJoin = '';
-	$ticketSelect = '';
+else { // normal user / guest
+	$sqlAdditionalSelect = '';
+	$sqlAdditionalJoin = '';
+	$sqlAdditionalWhere = 'AND r.status IN ('.RELEASE_STATUS_RELEASED.', '.RELEASE_STATUS_RETRACTED.')';
 }
 $releases = $con->getAll(<<<SQL
 	SELECT
@@ -267,14 +269,14 @@ $releases = $con->getAll(<<<SQL
 		a.text,
 		GROUP_CONCAT(cgv.gameVersion ORDER BY cgv.gameVersion ASC SEPARATOR ',') AS compatibleGameVersions,
 		GROUP_CONCAT(gv.sortIndex   ORDER BY cgv.gameVersion ASC SEPARATOR ',') AS compatibleGameVersionsIndices
-		$ticketSelect
+		$sqlAdditionalSelect
 	FROM modReleases r
 	JOIN assets a ON a.assetId = r.assetId
 	LEFT JOIN modReleaseCompatibleGameVersions cgv ON cgv.releaseId = r.releaseId
 	LEFT JOIN gameVersions gv ON gv.version = cgv.gameVersion
 	LEFT JOIN modReleaseRetractions rr ON rr.releaseId = r.releaseId
-	$ticketJoin
-	WHERE modId = {$asset['modId']} $statusFilter
+	$sqlAdditionalJoin
+	WHERE modId = {$asset['modId']} $sqlAdditionalWhere
 	GROUP BY r.releaseId
 	ORDER BY r.version DESC, MAX(cgv.gameVersion) DESC, r.created DESC
 SQL);
@@ -282,12 +284,19 @@ SQL);
 $releaseFiles = [];
 if(count($releases)) {
 	$foldedAssetIds = implode(',', array_map(fn($r) => $r['assetId'], $releases));
-	// @security: assetid's come from the database and are numeric, and are therefore sql inert.
-	//NOTE(Rennorb): Select the assetId for the first column so we can use getAssoc and use it as the key.
+
+	$sqlAdditionalSelect = '';
+	$sqlAdditionalJoin = '';
+	if($shouldShowValidationResults) {
+		$sqlAdditionalSelect = ', mg.status AS mgStatus, mg.reasonCodes AS mgReasons, mg.slug AS mgSlug';
+		$sqlAdditionalJoin = 'LEFT JOIN fileModgradeResults mg ON mg.fileId = f.fileId';
+	}
+	
+	// @security: assetId's come from the database and are numeric, and are therefore sql inert.
 	$releaseFiles = $con->getAssoc(<<<SQL
-		SELECT f.assetId, f.fileId, f.name, f.downloads, mg.status AS mgStatus, mg.reasonCodes AS mgReasons, mg.slug AS mgSlug
+		SELECT f.assetId, f.fileId, f.name, f.downloads $sqlAdditionalSelect
 		FROM files f
-		LEFT JOIN fileModgradeResults mg ON mg.fileId = f.fileId
+		$sqlAdditionalJoin
 		WHERE assetId IN ($foldedAssetIds)
 	SQL);
 }
@@ -388,6 +397,8 @@ $view->assign("shouldShowOneClickInstall", $oneClickInstallWorks && ($asset['cat
 $view->assign("shouldListCompatibleGameVersion", ($asset['category'] & CATEGORY__MASK) === CATEGORY_GAME_MOD, null, true);
 $view->assign("changelogColspan", 5 + (($asset['category'] & CATEGORY__MASK) === CATEGORY_GAME_MOD ? ($oneClickInstallWorks ? 3 : 2) : 0), null, true);
 $view->assign("isFollowing", empty($user) ? 0 : $con->getOne('SELECT modId FROM userFollowedMods WHERE modId = ? AND userId = ?', [$asset['modId'], $user['userId']]));
+
+$view->assign("shouldShowValidationResults", $shouldShowValidationResults, null, true);
 
 if (!empty($user)) {
 	processTeamInvitation($asset, $user);

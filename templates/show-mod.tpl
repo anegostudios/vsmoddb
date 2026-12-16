@@ -7,6 +7,9 @@
  * @var array|null $recommendedReleaseUnstable
  * @var array|null $fallbackRelease
  * @var string $highestTargetVersion
+ * @var array<array> $files
+ * @var array<array> $releases
+ * @var bool $shouldShowValidationResults
  */
 ?>{capture name="head"}
 <meta property="og:title" content="{$asset['name']}" />
@@ -59,14 +62,16 @@
 		</span>
 	</h2>
 
+	<? if($shouldShowValidationResults): ?>
 	<svg style="display:none;">
 		<defs>
-			<symbol id="sym-mg-passed" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></symbol>
-			<symbol id="sym-mg-warning" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M12 8v4M12 16h.01"></path></symbol>
-			<symbol id="sym-mg-malware" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m14.5 9.5-5 5M9.5 9.5l5 5"></path></symbol>
-			<symbol id="sym-mg-pending" viewBox="0 0 24 24"><path stroke-dasharray="3 2.5" d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path></symbol>
+			<symbol id="sym-shield-good" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></symbol>
+			<symbol id="sym-shield-warning" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M12 8v4M12 16h.01"></path></symbol>
+			<symbol id="sym-shield-error" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m14.5 9.5-5 5M9.5 9.5l5 5"></path></symbol>
+			<symbol id="sym-shield-pending" viewBox="0 0 24 24"><path stroke-dasharray="3 2.5" d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path></symbol>
 		</defs>
 	</svg>
+	<? endif; ?>
 
 	{if $asset['status'] == MOD_STATUS_DRAFT}
 		<div class="showmod-draftnotice">
@@ -211,7 +216,6 @@
 						endif;
 
 						$file = $recommendedReleaseStable['file'];
-						require(SRC_ROOT.'/templates/part-modgrade-shield.tpl');
 						?><a class="button square ico-button mod-dl" href="<?= formatDownloadTrackingUrl($file) ?>"><?= escapeHtml($file['name']) ?></a><?
 						if(!empty($recommendedReleaseStable['identifier']) && $shouldShowOneClickInstall): ?>&nbsp;{include file="button-one-click-install" release=$recommendedReleaseStable}<? endif;
 						if($recommendedReleaseUnstable): ?><br><? endif;
@@ -224,7 +228,6 @@
 						endif;
 
 						$file = $fallbackRelease['file'];
-						require(SRC_ROOT.'/templates/part-modgrade-shield.tpl');
 						?><a class="button square ico-button mod-dl" href="<?= formatDownloadTrackingUrl($file) ?>"><?= escapeHtml($file['name']) ?></a><?
 						if(!empty($fallbackRelease['identifier']) && $shouldShowOneClickInstall): ?>&nbsp;{include file="button-one-click-install" release=$fallbackRelease}<? endif;
 						if($recommendedReleaseUnstable): ?><br><? endif;
@@ -238,7 +241,6 @@
 						endif; 
 
 						$file = $recommendedReleaseUnstable['file'];
-						require(SRC_ROOT.'/templates/part-modgrade-shield.tpl');
 						?><a class="button square ico-button mod-dl" href="<?= formatDownloadTrackingUrl($file) ?>"><?= escapeHtml($file['name']) ?></a><?
 						if(!empty($recommendedReleaseUnstable['identifier']) && $shouldShowOneClickInstall): ?>&nbsp;{include file="button-one-click-install" release=$recommendedReleaseUnstable}<? endif;
 					endif; ?>
@@ -270,7 +272,7 @@
 						<th class="downloads">Downloads</th>
 						<th class="released">Released</th>
 						<th class="changelog">Changelog</th>
-						{if $shouldListCompatibleGameVersion}
+						{if $shouldShowValidationResults}
 						<th class="validation">Validation</th>
 						{/if}
 						<th class="download">Download</th>
@@ -280,8 +282,8 @@
 					</tr>
 				</thead>
 				<tbody>
-				{if !empty($releases)}
-					{foreach from=$releases item=release}
+				<? if(!empty($releases)):
+					foreach($releases as $release): ?>
 						<tr data-assetid="{$release['assetId']}" {$release['status'] != RELEASE_STATUS_RELEASED ? 'class="'.stringifyReleaseStatusInternal($release['status']).'"' : ''}>
 							<td class="version">
 								{if isset($user) && (!$release['retractionReason'] || canModerate(null, $user)) && canEditMod($asset, $user)}
@@ -302,14 +304,15 @@
 							<td class="downloads">{if $release['file']}{intval($release['file']['downloads'])}{/if}</td>
 							<td class="released">{fancyDate($release['created'])}</td>
 							<td class="changelog">{if $release['text'] || $release['retractionReason']}<label for="cl-trigger-{$release['assetId']}" class="button square cl-trigger">Show</label>{else}Empty{/if}</td>
-							<? if($shouldListCompatibleGameVersion): ?>
+							<? if($shouldShowValidationResults): ?>
 								<td class="validation"><?
-									if($file = $release['file']) require(SRC_ROOT.'/templates/part-modgrade-shield.tpl');
+									$file = $release['file']; require(SRC_ROOT.'/templates/part-shield-modgrade.tpl');
+									require(SRC_ROOT.'/templates/part-shield-internal.tpl');
 								?></td>
 							<? endif; ?>
 							<? if($release['status'] === RELEASE_STATUS_RELEASED): ?>
 								<td class="download"><? if($release['file']): ?><a class="button square ico-button mod-dl" href="<?= formatDownloadTrackingUrl($release['file']) ?>"><?= escapeHtml($release['file']['name']) ?></a><? endif; ?></td>
-								<? if($shouldShowOneClickInstall): ?><td class="oneclick"><? if(!empty($release['identifier'])): ?>{include file="button-one-click-install"}<? endif; ?></td><? endif; ?>
+								<? if($shouldShowOneClickInstall): ?><td class="oneclick"><? if(!empty($release['identifier'])): ?><? require(SRC_ROOT.'/templates/button-one-click-install.tpl'); ?><? endif; ?></td><? endif; ?>
 							<? else:
 								$statusName = stringifyReleaseStatus($release['status']);
 								?><td class="download"<?= $shouldShowOneClickInstall ? ' colspan="2"' : '' ?>><?
@@ -322,18 +325,21 @@
 								endif;
 							?>
 						</tr>
-						{if $release['text'] || $release['retractionReason']}
+						<? if($release['text'] || $release['retractionReason']): ?>
 						<tr><td class="collapsable cl-changelog" colspan="{$changelogColspan}">
-							<input type="checkbox" id="cl-trigger-{$release['assetId']}" autocomplete="off">
-							<div><div><div class="release-changelog">{if $release['retractionReason']}<div><h4>Retraction Reason:</h4>{$release['retractionReason']}</div><h4>Changelog:</h4>{/if}{$release['text'] ?? ''}</div></div></div>
+							<input type="checkbox" id="cl-trigger-<?= $release['assetId'] ?>" autocomplete="off">
+							<div><div><div class="release-changelog"><?
+								if($release['retractionReason']): ?><div><h4>Retraction Reason:</h4><?= $release['retractionReason'] ?></div><h4>Changelog:</h4><? endif;
+								?><?= $release['text'] ?? '' ?>
+							</div></div></div>
 						</td></tr>
-						{/if}
-					{/foreach}
-				{else}
+						<? endif; ?>
+					<? endforeach;
+				else: ?>
 					<tr>
 						<td colspan="6"><i>No releases found</i></td>
 					</tr>
-				{/if}
+				<? endif; ?>
 				</tbody>
 			</table>
 			</div>

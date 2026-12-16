@@ -1,0 +1,14 @@
+#sym-shield-passed,
+#sym-shield-warning,
+#sym-shield-malware,
+#sym-shield-pending {
+	fill: none;
+	stroke-width: 1.75px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#sym-shield-passed  { stroke: var(--color-shield-passed ); }
+#sym-shield-warning { stroke: var(--color-shield-warning); }
+#sym-shield-malware { stroke: var(--color-shield-malware); }
+#sym-shield-pending { stroke: var(--color-shield-pending); }

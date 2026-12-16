@@ -377,7 +377,7 @@ function verifyPasswordHash($password, $hash)
 	return password_verify($password, $hash);
 }
 
-// NOTE(Rennorb): Mod logos older than this date are considered "legacy" and have to be formatted differently.
+//NOTE(Rennorb): Mod logos older than this date are considered "legacy" and have to be formatted differently.
 // :LegacyModLogos
 const SQL_MOD_CARD_TRANSITION_DATE = "2025-03-10 15:50:00";
 
@@ -1193,7 +1193,7 @@ const MOD_STATUS_LOCKED_KEEP_API_ACCESS = 5;
  * @param int $status
  * @return string
  */
-function stringifyStatus($status)
+function stringifyModStatus($status)
 {
 	switch($status) {
 		case MOD_STATUS_DRAFT:                  return 'Draft';
