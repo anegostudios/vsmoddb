@@ -288,7 +288,7 @@ function listOutOfDateMods($currentModVersions) {
 	$modIdStrs = array_keys($currentModVersions);
 	$modIdStrParams = implode(",", array_fill(0, count($modIdStrs), "?"));
 
-	$releases = $con->getAll("
+	$releases = $con->getAll(<<<SQL
 		select
 			r.modId,
 			r.releaseId,
@@ -299,13 +299,15 @@ function listOutOfDateMods($currentModVersions) {
 			f.fileId, f.name as fileName, f.cdnPath, f.downloads as fileDownloads,
 			GROUP_CONCAT(cgv.gameVersion SEPARATOR ';') as compatibleGameVersions
 		from modReleases r
+		join mods m on m.modId = r.modId
+		join assets ma on ma.assetId = m.assetId and ma.statusId in (2, 5) -- in (STATUS_RELEASED, STATUS_LOCKED_KEEP_API_ACCESS)
 		join modReleaseCompatibleGameVersions cgv on cgv.releaseId = r.releaseId
 		left join files f on f.assetId = r.assetId
 		left join modReleaseRetractions rr on rr.releaseId = r.releaseId
 		where r.identifier in ($modIdStrParams) and rr.reason is null
 		group by r.releaseId
 		order by r.identifier, r.version desc
-	", $modIdStrs);
+	SQL, $modIdStrs);
 
 	$outOfDateMods = [];
 	$lastIdentifier = null;
