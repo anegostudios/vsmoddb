@@ -62,7 +62,7 @@ function listMod($modid)
 		$file = ['cdnPath' => $release['cdnPath'], 'name' => $release['fileName']];
 		$releases[] = array(
 			"releaseid"  => intval($release['releaseId']),
-			"mainfile"   => isset($release['fileId']) ? formatCdnDownloadUrl($file) : "",
+			"mainfile"   => isset($release['fileId']) ? formatDownloadTrackingUrl($file) : "",
 			"filename"   => $release['fileName'] ?? '',
 			"fileid"     => isset($release['fileId']) ? intval($release['fileId']) : null,
 			"downloads"  => isset($release['fileId']) ? intval($release['fileDownloads']) : 0,
@@ -323,7 +323,7 @@ function listOutOfDateMods($currentModVersions) {
 		$file = ['cdnPath' => $release['cdnPath'], 'name' => $release['fileName']];
 		$outOfDateMods[$release['identifier']] = [
 			'releaseid'  => intval($release['releaseId']),
-			'mainfile'   => isset($release['fileId']) ? formatCdnDownloadUrl($file) : "",
+			'mainfile'   => isset($release['fileId']) ? formatDownloadTrackingUrl($file) : "",
 			'filename'   => $release['fileName'] ?? "",
 			'fileid'     => isset($release['fileId']) ? intval($release['fileId']) : null,
 			'downloads'  => isset($release['fileId']) ? intval($release['fileDownloads']) : 0,
