@@ -44,7 +44,7 @@ function listMod($modid)
 	$rrows = $con->getAll(<<<SQL
 		select 
 			r.*, a.text,
-			f.fileId, f.name as fileName, f.cdnPath, f.downloads as fileDownloads,
+			f.fileId, f.name as fileName, f.downloads as fileDownloads,
 			GROUP_CONCAT(cgv.gameVersion SEPARATOR ';') as compatibleGameVersions
 		from 
 			modReleases r 
@@ -59,7 +59,7 @@ function listMod($modid)
 
 	$releases = array();
 	foreach ($rrows as $release) {
-		$file = ['cdnPath' => $release['cdnPath'], 'name' => $release['fileName']];
+		$file = ['fileId' => $release['fileId'], 'name' => $release['fileName']];
 		$releases[] = array(
 			"releaseid"  => intval($release['releaseId']),
 			"mainfile"   => isset($release['fileId']) ? formatDownloadTrackingUrl($file) : "",
@@ -296,7 +296,7 @@ function listOutOfDateMods($currentModVersions) {
 			r.version,
 			r.created,
 			r.assetId,
-			f.fileId, f.name as fileName, f.cdnPath, f.downloads as fileDownloads,
+			f.fileId, f.name as fileName, f.downloads as fileDownloads,
 			GROUP_CONCAT(cgv.gameVersion SEPARATOR ';') as compatibleGameVersions
 		from modReleases r
 		join mods m on m.modId = r.modId
@@ -320,7 +320,7 @@ function listOutOfDateMods($currentModVersions) {
 
 		if($currentModVersions[$release['identifier']] >= $release['version'])  continue; // already has the latest version
 
-		$file = ['cdnPath' => $release['cdnPath'], 'name' => $release['fileName']];
+		$file = ['fileId' => $release['fileId'], 'name' => $release['fileName']];
 		$outOfDateMods[$release['identifier']] = [
 			'releaseid'  => intval($release['releaseId']),
 			'mainfile'   => isset($release['fileId']) ? formatDownloadTrackingUrl($file) : "",
