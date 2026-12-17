@@ -105,7 +105,18 @@ foreach($response['reasons'] as $r) {
 	}
 }
 
-$oldData = $con->getRow('SELECT fileId, `status`, reviewed, reasonCodes, reasonDetails, checkedAt, slug FROM fileModgradeResults WHERE fileId = '.$fileId);
+$oldData = $con->getRow("
+	SELECT mg.fileId, mg.`status`, mg.reviewed, mg.reasonCodes, mg.reasonDetails, mg.checkedAt, mg.slug, 
+		r.releaseId, r.status AS releaseStatus,
+		mr.requestId
+	FROM fileModgradeResults mg
+	JOIN files f ON f.fileId = mg.fileId
+	JOIN modReleases r ON r.assetId = f.assetId
+	LEFT JOIN moderationRequests mr ON mr.kind = ".MOD_REQUEST_KIND_MANUAL_REVIEW." AND mr.referenceId = r.releaseId
+	WHERE mg.fileId = $fileId
+	ORDER BY mr.created DESC
+	LIMIT 1
+");
 
 if(!$oldData) { // Target file was deleted before review was completed.
 	terminate(HTTP_GONE, 'File has already been deleted.');
@@ -113,18 +124,22 @@ if(!$oldData) { // Target file was deleted before review was completed.
 
 $auditLogs = [];
 
-if($oldData['status'] === MODGRADE_STATUS_PENDING_REQUEST /* Should not happen. */ || $oldData['status'] === MODGRADE_STATUS_PENDING_RESPONSE) {
-	array_push($auditLogs, AUDIT_LOG_KIND_MODGRADE_RECEIVE, $status);
-}
-else {
-	if($oldData['status'] !== $status) array_push($auditLogs, AUDIT_LOG_KIND_MODGRADE_CHANGE_STATUS, $status);
-	if($oldData['reviewed'] != $response['reviewed']) array_push($auditLogs, AUDIT_LOG_KIND_MODGRADE_CHANGE_REVIEWED, $response['reviewed'] ? 'true' : 'false');
-	if($diff = createAuditLogDiff(str_replace(',', "\n", $oldData['reasonCodes']), implode("\n", $response['reasons']))) array_push($auditLogs, AUDIT_LOG_KIND_MODGRADE_CHANGE_REASONS, $diff);
-	if($diff = createAuditLogDiff(print_r(json_decode($oldData['reasonDetails'], false, 1), true), print_r($response['details'], true))) array_push($auditLogs, AUDIT_LOG_KIND_MODGRADE_CHANGE_DETAILS, $diff);
-	if(DateTimeImmutable::createFromFormat(SQL_DATE_FORMAT, $oldData['checkedAt']) !== $checkedAt) array_push($auditLogs, AUDIT_LOG_KIND_MODGRADE_CHANGE_CHECKED_AT, $checkedAt->format(SQL_DATE_FORMAT));
-	if($diff = createAuditLogDiff($oldData['slug'], $slug)) array_push($auditLogs, AUDIT_LOG_KIND_MODGRADE_CHANGE_SLUG, $diff);
+switch($oldData['status']) {
+	case MODGRADE_STATUS_PENDING_REQUEST: // Should not happen.
+	case MODGRADE_STATUS_PENDING_RESPONSE:
+		array_push($auditLogs, $fileId, AUDIT_LOG_KIND_MODGRADE_RECEIVE, $status, 0);
+		break;
 
-	if(!$auditLogs) terminate(HTTP_OK, 'No change.');
+	default:
+		if($oldData['status'] !== $status) array_push($auditLogs, $fileId, AUDIT_LOG_KIND_MODGRADE_CHANGE_STATUS, $status, 0);
+		if($oldData['reviewed'] != $response['reviewed']) array_push($auditLogs, $fileId, AUDIT_LOG_KIND_MODGRADE_CHANGE_REVIEWED, null, $response['reviewed'] ? 1 : 0);
+		if($diff = createAuditLogDiff(str_replace(',', "\n", $oldData['reasonCodes']), implode("\n", $response['reasons']))) array_push($auditLogs, $fileId, AUDIT_LOG_KIND_MODGRADE_CHANGE_REASONS, $diff, 0);
+		if($diff = createAuditLogDiff(print_r(json_decode($oldData['reasonDetails'], false, 1), true), print_r($response['details'], true))) array_push($auditLogs, $fileId, AUDIT_LOG_KIND_MODGRADE_CHANGE_DETAILS, $diff, 0);
+		if(DateTimeImmutable::createFromFormat(SQL_DATE_FORMAT, $oldData['checkedAt']) !== $checkedAt) array_push($auditLogs, $fileId, AUDIT_LOG_KIND_MODGRADE_CHANGE_CHECKED_AT, $checkedAt->format(SQL_DATE_FORMAT), 0);
+		if($diff = createAuditLogDiff($oldData['slug'], $slug)) array_push($auditLogs, $fileId, AUDIT_LOG_KIND_MODGRADE_CHANGE_SLUG, $diff, 0);
+
+		if(!$auditLogs) terminate(HTTP_OK, 'No change.');
+		break;
 }
 
 $con->startTrans();
@@ -140,7 +155,25 @@ $con->execute(
 	]
 );
 
-$logPlaceholders = substr(str_repeat("({$fileId}, 0, ?, ?, 0),", count($auditLogs) / 2), 0, -1);
+switch($status) {
+	case MODGRADE_STATUS_PASSED:
+		if(($oldData['releaseStatus'] & RELEASE_STATUS__MASK_STATUS) === RELEASE_STATUS_IN_REVIEW && ($oldData['releaseStatus'] & RELEASE_STATUS__BIT_ACCEPTED_MANUAL)) {
+			$con->execute('UPDATE modReleases SET `status` = '.RELEASE_STATUS_RELEASED.' WHERE releaseId = '.$oldData['releaseId']);
+			array_push($auditLogs, $oldData['releaseId'], AUDIT_LOG_KIND_RELEASE_CHANGE_STATUS, null, RELEASE_STATUS_RELEASED << 1);
+		}
+		break;
+
+	case MODGRADE_STATUS_MALWARE:
+		$con->execute('UPDATE modReleases SET `status` = '.RELEASE_STATUS_NOT_ACCEPTABLE.' WHERE releaseId = '.$oldData['releaseId']);
+		array_push($auditLogs, $oldData['releaseId'], AUDIT_LOG_KIND_RELEASE_CHANGE_STATUS, null, RELEASE_STATUS_NOT_ACCEPTABLE << 1);
+		break;
+}
+
+if($oldData['requestId']) {
+	$con->execute("INSERT INTO moderationRequestEvents (requestId, userId, kind, `data`) VALUES ({$oldData['requestId']}, 0, ".REPORT_EVENT_MODGRADE_STATUS_CHANGE.", $status)");
+}
+
+$logPlaceholders = substr(str_repeat("(?, 0, ?, ?, ?),", count($auditLogs) / 4), 0, -1);
 $con->execute('INSERT INTO auditLogs (referenceId, initiatorUserId, kind, info, flags) VALUES '.$logPlaceholders, $auditLogs);
 
 $con->completeTrans();

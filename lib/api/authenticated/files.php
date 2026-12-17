@@ -186,7 +186,7 @@ if($l1verb && ($fileId = intval($l1verb)) == $l1verb) {
 				}
 			}
 
-			if($file['releaseId'] && $file['status'] !== RELEASE_STATUS_AWAITING_CHANGES) {
+			if($file['releaseId'] && !($file['status'] & RELEASE_STATUS__BIT_AWAITING_CHANGES)) {
 				fail(HTTP_BAD_REQUEST, 'Released files cannot be deleted.');
 			}
 

@@ -15,6 +15,8 @@ validateMethod('POST');
 validateActionToken();
 validateUserNotBanned();
 
+require(SRC_ROOT.'/lib/modgrade.php');
+
 $isModerator = canModerate(null, $user);
 
 $sendNotification = filter_input(INPUT_POST, 'sendNotification', FILTER_VALIDATE_BOOL);
@@ -37,7 +39,7 @@ switch($newStateName) {
 		$newState = ($oldData['stateFlags'] & MOD_REQUEST_FLAG_LOCKED) | MOD_REQUEST_FLAG_CLOSED;
 		$auditLog = AUDIT_LOG_KIND_REPORT_RESOLVE;
 		$auditLogFlags = AUDIT_LOG_FLAG_SOLVED;
-		$newReleaseState = RELEASE_STATUS_RELEASED;
+		$newReleaseState = RELEASE_STATUS_IN_REVIEW | RELEASE_STATUS__BIT_ACCEPTED_MANUAL;
 		break;
 
 	case 'requireAction':
@@ -47,7 +49,7 @@ switch($newStateName) {
 		$newState = ($oldData['stateFlags'] & MOD_REQUEST_FLAG_LOCKED) | MOD_REQUEST_FLAG_USER_ACTION_REQUIRED;
 		$auditLog = 0;
 		$auditLogFlags = 0;
-		$newReleaseState = RELEASE_STATUS_AWAITING_CHANGES;
+		$newReleaseState = RELEASE_STATUS_IN_REVIEW | RELEASE_STATUS__BIT_AWAITING_CHANGES;
 		break;
 
 	case 'wontFix':
@@ -80,7 +82,7 @@ switch($newStateName) {
 			$newState = $oldData['stateFlags'] & MOD_REQUEST_FLAG_LOCKED; // reopen by stripping the closed flags
 			$auditLog = AUDIT_LOG_KIND_REPORT_REOPEN;
 			$auditLogFlags = 0;
-			$newReleaseState = RELEASE_STATUS_AWAITING_REVIEW;
+			$newReleaseState = RELEASE_STATUS_IN_REVIEW;
 
 			if($isModerator) $sendNotification = true;
 			break;
@@ -151,10 +153,27 @@ if($sendNotification || $newState & MOD_REQUEST_FLAG_USER_ACTION_REQUIRED) {
 }
 
 if($oldData['kind'] === MOD_REQUEST_KIND_MANUAL_REVIEW && $newReleaseState) {
-	$con->execute("UPDATE modReleases SET `status` = $newReleaseState WHERE releaseId = {$oldData['referenceId']}");
-	logAuditEvent(AUDIT_LOG_KIND_RELEASE_CHANGE_STATUS, $oldData['referenceId'], null, ($newReleaseState << 1) | ($isModerator ? AUDIT_LOG_FLAG_MODACTION : 0));
+	$oldReleaseData = $con->getRow(<<<SQL
+		SELECT r.status AS releaseStatus, mg.status AS mgStatus
+		FROM modReleases r
+		JOIN files f ON f.assetId = r.assetId
+		LEFT JOIN fileModgradeResults mg ON mg.fileId = f.fileId
+		WHERE r.releaseId = {$oldData['referenceId']}
+	SQL);
+
+	if($newReleaseState & RELEASE_STATUS__BIT_ACCEPTED_MANUAL) {
+		if($oldReleaseData['mgStatus'] === MODGRADE_STATUS_PASSED) {
+			$newReleaseState = RELEASE_STATUS_RELEASED;
+		}
+	}
+
+	if($newReleaseState !== $oldReleaseData['releaseState']) {
+		$con->execute("UPDATE modReleases SET `status` = $newReleaseState WHERE releaseId = {$oldData['referenceId']}");
+		logAuditEvent(AUDIT_LOG_KIND_RELEASE_CHANGE_STATUS, $oldData['referenceId'], null, ($newReleaseState << 1) | ($isModerator ? AUDIT_LOG_FLAG_MODACTION : 0));
+	}
 }
-else if($auditLog) {
+
+if($auditLog) {
 	logAuditEvent($auditLog, $requestId, null, $auditLogFlags | ($isModerator ? AUDIT_LOG_FLAG_MODACTION : 0));
 }
 

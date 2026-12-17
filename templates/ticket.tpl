@@ -75,6 +75,10 @@ switch($ticket['kind']) {
 					?><div class="text-weak">Changed status to '<?= stringifyModerationRequestState($ticket['kind'], $event['data']) ?>'.</div><?
 					break;
 
+				case REPORT_EVENT_MODGRADE_STATUS_CHANGE:
+					?><div>Modgrade status updated to '<?= modgradeStringifyStatus($event['text']) ?>'.</div><?
+					break;
+
 				case REPORT_EVENT_MESSAGE:
 					?><div><?= $event['text'] /* @security: sanitized on ingest */ ?></div><?
 					break;

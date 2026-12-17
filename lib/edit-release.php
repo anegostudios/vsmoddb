@@ -35,7 +35,7 @@ function createNewRelease($mod, $release, $newCompatibleGameVersions, $file)
 
 		$logInfo .= " for {$release['identifier']} with compatible game versions ".formatGrammaticallyCorrectEnumeration(array_map('formatSemanticVersion', $newCompatibleGameVersions));
 
-		if($release['status'] == RELEASE_STATUS_AWAITING_REVIEW) {
+		if($release['status'] & RELEASE_STATUS__BIT_AWAITING_CHANGES) {
 			$requiresReview = true;
 
 			$logInfo .= ' requiring manual review';
@@ -140,7 +140,7 @@ function updateRelease($mod, $oldReleaseData, $release, $file, $newCompatibleGam
 			array_push($changesToLog, AUDIT_LOG_KIND_RELEASE_CHANGE_FILE, $file['fileId'], $moderatorLogFlag);
 
 			// also means we have an active manual review request, so update it:
-			if($release['status'] === RELEASE_STATUS_AWAITING_REVIEW) {
+			if($release['status'] === RELEASE_STATUS_IN_REVIEW) {
 				$con->execute("UPDATE moderationRequests SET stateFlags = stateFlags & ~".MOD_REQUEST_FLAG_USER_ACTION_REQUIRED." WHERE requestId = {$release['requestId']}");
 				$con->execute("INSERT INTO moderationRequestEvents (requestId, userId, kind, data) VALUES 
 					({$release['requestId']}, {$user['userId']}, ".REPORT_EVENT_CHANGE_STAUS.", (SELECT stateFlags FROM moderationRequests WHERE requestId = {$release['requestId']}))

@@ -1220,11 +1220,14 @@ function stringifyModStatusInternal($status)
 
 
 const RELEASE_STATUS_DRAFT            = 0;
-const RELEASE_STATUS_AWAITING_REVIEW  = 1;
-const RELEASE_STATUS_AWAITING_CHANGES = 2;
+const RELEASE_STATUS_IN_REVIEW        = 1;
 const RELEASE_STATUS_RELEASED         = 3;
 const RELEASE_STATUS_RETRACTED        = 4;
 const RELEASE_STATUS_NOT_ACCEPTABLE   = 5;
+// RELEASE_STATUS_* is u8 in the database
+const RELEASE_STATUS__BIT_AWAITING_CHANGES  = 0b1000_0000;
+const RELEASE_STATUS__BIT_ACCEPTED_MANUAL   = 0b0100_0000;
+const RELEASE_STATUS__MASK_STATUS           = 0b0011_1111;
 
 /**
  * @param int $status
@@ -1232,10 +1235,9 @@ const RELEASE_STATUS_NOT_ACCEPTABLE   = 5;
  */
 function stringifyReleaseStatus($status)
 {
-	switch($status) {
+	switch($status & RELEASE_STATUS__MASK_STATUS) {
 		case RELEASE_STATUS_DRAFT:            return 'Draft';
-		case RELEASE_STATUS_AWAITING_REVIEW:  return 'Awaiting Review';
-		case RELEASE_STATUS_AWAITING_CHANGES: return 'Awaiting Changes';
+		case RELEASE_STATUS_IN_REVIEW:        return $status & RELEASE_STATUS__BIT_AWAITING_CHANGES ? 'In Review (Awaiting Changes)' : 'In Review';
 		case RELEASE_STATUS_RELEASED:         return 'Released';
 		case RELEASE_STATUS_RETRACTED:        return 'Retracted';
 		case RELEASE_STATUS_NOT_ACCEPTABLE:   return 'Not Acceptable';
@@ -1249,10 +1251,9 @@ function stringifyReleaseStatus($status)
  */
 function stringifyReleaseStatusInternal($status)
 {
-	switch($status) {
+	switch($status & RELEASE_STATUS__MASK_STATUS) {
 		case RELEASE_STATUS_DRAFT:            return 'draft';
-		case RELEASE_STATUS_AWAITING_REVIEW:  return 'awaiting-review';
-		case RELEASE_STATUS_AWAITING_CHANGES: return 'awaiting-changes';
+		case RELEASE_STATUS_IN_REVIEW:        return $status & RELEASE_STATUS__BIT_AWAITING_CHANGES ? 'in-review awaiting-changes' : 'in-review';
 		case RELEASE_STATUS_RELEASED:         return 'released';
 		case RELEASE_STATUS_RETRACTED:        return 'retracted';
 		case RELEASE_STATUS_NOT_ACCEPTABLE:   return 'not-acceptable';

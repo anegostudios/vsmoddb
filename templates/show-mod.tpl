@@ -273,7 +273,7 @@
 						<th class="released">Released</th>
 						<th class="changelog">Changelog</th>
 						{if $shouldShowValidationResults}
-						<th class="validation">Validation</th>
+						<th class="validation"><abbr title="Only visible to moderators">Validation*</abbr></th>
 						{/if}
 						<th class="download">Download</th>
 						{if $shouldShowOneClickInstall}
@@ -284,7 +284,7 @@
 				<tbody>
 				<? if(!empty($releases)):
 					foreach($releases as $release): ?>
-						<tr data-assetid="{$release['assetId']}" {$release['status'] != RELEASE_STATUS_RELEASED ? 'class="'.stringifyReleaseStatusInternal($release['status']).'"' : ''}>
+						<tr data-assetid="{$release['assetId']}"<? if($release['status'] != RELEASE_STATUS_RELEASED): ?> class="<?= stringifyReleaseStatusInternal($release['status']) ?>"<? endif; ?>>
 							<td class="version">
 								{if isset($user) && (!$release['retractionReason'] || canModerate(null, $user)) && canEditMod($asset, $user)}
 									<a style="display:block;" href="/edit/release?assetid={$release['assetId']}">{formatSemanticVersion($release['version'])}</a>

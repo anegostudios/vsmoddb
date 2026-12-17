@@ -149,8 +149,9 @@ function stringifyModerationRequestCategory($request)
 
 
 
-const REPORT_EVENT_CHANGE_STAUS = 1;
-const REPORT_EVENT_MESSAGE      = 2;
+const REPORT_EVENT_CHANGE_STAUS           = 1;
+const REPORT_EVENT_MESSAGE                = 2;
+const REPORT_EVENT_MODGRADE_STATUS_CHANGE = 3;
 
 
 

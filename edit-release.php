@@ -154,7 +154,7 @@ if(!empty($_POST['save'])) {
 	// Files:
 	$oldReleaseData['attachedFile'] = reset($attachedFilesInOrder);
 
-	if($release['status'] === RELEASE_STATUS_DRAFT || $release['status'] === RELEASE_STATUS_AWAITING_CHANGES) {
+	if($release['status'] === RELEASE_STATUS_DRAFT || ($release['status'] & RELEASE_STATUS__BIT_AWAITING_CHANGES)) {
 		// assetId = -1 : Needs to be fake, releases currently being created do not have a assetid to attach to.
 		processFileChanges($mergedFiles, $attachedFilesInOrder, ASSETTYPE_RELEASE, $release['assetId'] ?: -1, $filesToDelete);
 	}
@@ -239,10 +239,7 @@ if(!empty($_POST['save'])) {
 		// If the release itself is ok, but the caps are extensive, hold the release for review:
 		if(messagesNoneSoFar($msgsValidationStart) && (!$release['releaseId'] || $oldReleaseData['attachedFile']['fileId'] !== $firstAttachedFile['fileId'])) {
 			if($firstAttachedFile['capabilities'] & MOD_CAPS_REQUIRING_REVIEW) {
-				$release['status'] = RELEASE_STATUS_AWAITING_REVIEW;
-			}
-			else {
-				$release['status'] = RELEASE_STATUS_RELEASED;
+				$release['status'] = RELEASE_STATUS_IN_REVIEW;
 			}
 		}
 	}
@@ -303,33 +300,30 @@ if(!empty($_POST['save'])) {
 //
 
 if($release['releaseId']) {
-	switch($release['status']) {
-		case RELEASE_STATUS_AWAITING_REVIEW:
-			addMessage(MSG_CLASS_WARN.' permanent', <<<HTML
-				<h3 style='text-align: center;'>Currently being reviewed.</h3>
-				<p>Because this release uses potentially dangerous APIs it needs to be reviewed before it will be made public.</p>
-			HTML, escapeMessage: false);
-			break;
+	if($release['status'] === RELEASE_STATUS_IN_REVIEW) {
+		addMessage(MSG_CLASS_WARN.' permanent', <<<HTML
+			<h3 style='text-align: center;'>Currently being reviewed.</h3>
+			<p>Because this release uses potentially dangerous APIs it needs to be reviewed before it will be made public.</p>
+		HTML, escapeMessage: false);
+	}
+	else if($release['status'] & RELEASE_STATUS__BIT_AWAITING_CHANGES) {
+		$reviewInfo = $con->getRow("
+			SELECT msg.text
+			FROM moderationRequestEvents evt
+			LEFT JOIN moderationRequestMessages msg ON msg.eventId = evt.eventId - 1 -- :MessageBeforeStateChange
+			WHERE evt.requestId = {$release['requestId']}
+				AND evt.kind = ".REPORT_EVENT_CHANGE_STAUS." AND (evt.data & ".MOD_REQUEST_FLAG_USER_ACTION_REQUIRED.")
+			ORDER BY evt.created DESC
+		");
 
-		case RELEASE_STATUS_AWAITING_CHANGES:
-			$reviewInfo = $con->getRow("
-				SELECT msg.text
-				FROM moderationRequestEvents evt
-				LEFT JOIN moderationRequestMessages msg ON msg.eventId = evt.eventId - 1 -- :MessageBeforeStateChange
-				WHERE evt.requestId = {$release['requestId']}
-					AND evt.kind = ".REPORT_EVENT_CHANGE_STAUS." AND (evt.data & ".MOD_REQUEST_FLAG_USER_ACTION_REQUIRED.")
-				ORDER BY evt.created DESC
-			");
-
-			addMessage(MSG_CLASS_WARN.' permanent', <<<HTML
-				<h3 style='text-align: center;'>The reviewer has requested changes to this release.</h3>
-				<p>
-					<h4 style='margin-bottom: 0.25em;'>Requested Changes (<a href="/t/{$release['requestId']}">#{$release['requestId']}</a>):</h4>
-					<blockquote>{$reviewInfo['text']}</blockquote>
-				</p>
-				<p>Address the request and submit for a review to get your release published.</p>
-			HTML, escapeMessage: false);
-			break;
+		addMessage(MSG_CLASS_WARN.' permanent', <<<HTML
+			<h3 style='text-align: center;'>The reviewer has requested changes to this release.</h3>
+			<p>
+				<h4 style='margin-bottom: 0.25em;'>Requested Changes (<a href="/t/{$release['requestId']}">#{$release['requestId']}</a>):</h4>
+				<blockquote>{$reviewInfo['text']}</blockquote>
+			</p>
+			<p>Address the request and submit for a review to get your release published.</p>
+		HTML, escapeMessage: false);
 	}
 
 	$compatibleGameVersions = $con->getCol('SELECT gameVersion FROM modReleaseCompatibleGameVersions WHERE releaseId = ?', $release['releaseId']);

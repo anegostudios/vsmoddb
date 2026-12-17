@@ -2,9 +2,10 @@
 /**
  * @var array $mod
  * @var array $release
+ * @var bool $attachedFileRequiresReview
  */
 
-$filesCanBeEdited = $release['status'] === RELEASE_STATUS_DRAFT || $release['status'] === RELEASE_STATUS_AWAITING_CHANGES;
+$filesCanBeEdited = $release['status'] === RELEASE_STATUS_DRAFT || ($release['status'] & RELEASE_STATUS__BIT_AWAITING_CHANGES);
 
 ?>{capture name="head"}
 <link nonce="{$cspNonce}" href="/web/css/prism.min.css?version=0" rel="stylesheet" type="text/css">
@@ -171,48 +172,46 @@ $filesCanBeEdited = $release['status'] === RELEASE_STATUS_DRAFT || $release['sta
 </div>
 
 <div class="buttons">
-	<? if($release['assetId']) \{
-		switch($release['status']) \{
-			case RELEASE_STATUS_AWAITING_REVIEW: ?>
-				<div class="bg-warning" style="width:100%;text-align: center;"><a href="/t/<?= $release['requestId'] ?>">Currently awaiting review<a>, cannot be edited.</div>
-				<? break;
-
-			case RELEASE_STATUS_AWAITING_CHANGES: ?>
-				<a class="button large submit shine btn-submit" href="javascript:submitForm(0)">Submit Changes</a>
-				<a class="button large submit shine btn-submit" href="javascript:submitForm(1)">Submit Changes + Back</a>
-				<? break;
-
-			case RELEASE_STATUS_RELEASED: ?>
+	<? switch($release['status'] & RELEASE_STATUS__MASK_STATUS):
+		case RELEASE_STATUS_DRAFT:
+			if($attachedFileRequiresReview): ?>
+				<a class="button large submit shine btn-submit" href="javascript:submitForm(0)">Submit for Review</a>
+				<a class="button large submit shine btn-submit" href="javascript:submitForm(1)">Submit for Review + Back</a>
+			<? else: ?>
 				<a class="button large submit shine btn-submit" href="javascript:submitForm(0)">Save</a>
 				<a class="button large submit shine btn-submit" href="javascript:submitForm(1)">Save + Back</a>
-				<button class="button large btndelete shine" style="margin-left:auto;padding:.25em;" data-opens-dialog="retract-mdl" onclick="return false;">Retract Release</button>
-				<? break;
+			<? endif; ?>
+			<div class="flex-spacer not-mobile"></div>
+			<? break;
 
-			case RELEASE_STATUS_RETRACTED:
-				if(!$release['retractedByModerator'] || canModerate(null, $user)): ?>
-					<a class="button large submit shine btn-submit" href="javascript:submitForm(0)">Save</a>
-					<a class="button large submit shine btn-submit" href="javascript:submitForm(1)">Save + Back</a>
-					<button class="button large btndelete shine" style="margin-left:auto;padding:.25em;" data-opens-dialog="retract-mdl" onclick="return false;">Update Retraction Message</button>
-				<? else: ?>
-					<div class="bg-warning" style="width:100%;text-align: center;">Release retracted by moderator, cannot be edited.</div>
-				<? endif;
-				break;
-
-			case RELEASE_STATUS_NOT_ACCEPTABLE: ?>
-				<div class="bg-warning" style="width:100%;text-align: center;"><a href="/t/<?= $release['requestId'] ?>">Deemed unacceptable</a>, cannot be edited.</div>
-				<? break;
-		}
-	}
-	else \{
-		if($attachedFileRequiresReview): ?>
+		case RELEASE_STATUS_IN_REVIEW:
+			if($release['status'] & RELEASE_STATUS__BIT_AWAITING_CHANGES): ?>
 			<a class="button large submit shine btn-submit" href="javascript:submitForm(0)">Submit for Review</a>
 			<a class="button large submit shine btn-submit" href="javascript:submitForm(1)">Submit for Review + Back</a>
-		<? else: ?>
+			<div class="flex-spacer not-mobile"></div>
+			<? else: ?>
+			<div class="bg-warning" style="width:100%;text-align: center;"><a href="/t/<?= $release['requestId'] ?>">Currently awaiting review<a>, cannot be edited.</div>
+			<? endif; break;
+
+		case RELEASE_STATUS_RELEASED: ?>
 			<a class="button large submit shine btn-submit" href="javascript:submitForm(0)">Save</a>
 			<a class="button large submit shine btn-submit" href="javascript:submitForm(1)">Save + Back</a>
-		<? endif; ?>
-		<div class="flex-spacer not-mobile"></div>
-	<? } ?>
+			<button class="button large btndelete shine" style="margin-left:auto;padding:.25em;" data-opens-dialog="retract-mdl" onclick="return false;">Retract Release</button>
+			<? break;
+
+		case RELEASE_STATUS_RETRACTED:
+			if(!$release['retractedByModerator'] || canModerate(null, $user)): ?>
+				<div class="flex-spacer not-mobile"></div>
+				<button class="button large btndelete shine" style="margin-left:auto;padding:.25em;" data-opens-dialog="retract-mdl" onclick="return false;">Update Retraction Message</button>
+			<? else: ?>
+				<div class="bg-warning" style="width:100%;text-align: center;">Release retracted by moderator, cannot be edited.</div>
+			<? endif;
+			break;
+
+		case RELEASE_STATUS_NOT_ACCEPTABLE: ?>
+			<div class="bg-warning" style="width:100%;text-align: center;"><a href="/t/<?= $release['requestId'] ?>">Deemed unacceptable</a>, cannot be edited.</div>
+			<? break;
+	endswitch; ?>
 </div>
 
 {if $release['assetId']}
