@@ -1020,6 +1020,19 @@ else {
 function formatDownloadTrackingUrl($file)
 {
 	$escapedName = urlencode($file['name']);
+	return "https://{$_SERVER['SERVER_NAME']}/download/{$file['fileId']}/{$escapedName}";
+}
+
+/**
+ * Formats a local download tracking slug to the file.
+ * This url slug is meant to enforce that the enduser gets prompted to download the file, as compared to a "normal" link which might just display the file in browser as well as tracking that download (-attempt).
+ * 
+ * @param array{name:string, fileId:int} $file
+ * @return string
+ */
+function formatDownloadTrackingSlug($file)
+{
+	$escapedName = urlencode($file['name']);
 	return "/download/{$file['fileId']}/{$escapedName}";
 }
 
@@ -1039,7 +1052,7 @@ function maybeFormatDownloadTrackingUrlDependingOnFileExt($file)
 			return formatCdnDownloadUrl($file);
 
 		default:
-			return formatDownloadTrackingUrl($file);
+			return formatDownloadTrackingSlug($file);
 	}
 }
 

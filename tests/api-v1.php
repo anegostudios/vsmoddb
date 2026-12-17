@@ -175,6 +175,7 @@ final class ApiV1Test extends TestCase {
 		foreach($mod['releases'] as $release) {
 			$this->assertTrue(isNumber($release['releaseid']));
 			$this->assertTrue(is_string($release['mainfile']));
+			$this->assertTrue(str_starts_with($release['mainfile'], 'http'));
 			$this->assertTrue(is_string($release['filename']));
 			$this->assertTrue(isNumber($release['fileid']));
 			$this->assertTrue(isNumber($release['downloads']));
@@ -189,6 +190,7 @@ final class ApiV1Test extends TestCase {
 		foreach($mod['screenshots'] as $screenshot) {
 			$this->assertTrue(isNumber($screenshot['fileid']));
 			$this->assertTrue(is_string($screenshot['mainfile']));
+			$this->assertTrue(str_starts_with($release['mainfile'], 'http'));
 			$this->assertTrue(is_string($screenshot['filename']));
 			$this->assertTrue(is_string($screenshot['thumbnailfilename']));
 			$this->assertTrue(is_string($screenshot['created']));
@@ -304,6 +306,7 @@ final class ApiV1Test extends TestCase {
 			$this->assertTrue(is_string($ident));
 			$this->assertTrue(isNumber($newRelease['releaseid']));
 			$this->assertTrue(is_string($newRelease['mainfile']));
+			$this->assertTrue(str_starts_with($newRelease['mainfile'], 'http'));
 			$this->assertTrue(is_string($newRelease['filename']));
 			$this->assertTrue(isNumber($newRelease['fileid']));
 			$this->assertTrue(isNumber($newRelease['downloads']));

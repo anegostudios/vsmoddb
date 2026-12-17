@@ -190,7 +190,7 @@
 						{else}<strong>Recommended download:</strong><br>
 						{/if}
 
-						<a class="button square ico-button mod-dl" href="{formatDownloadTrackingUrl($recommendedReleaseStable['file'])}">{escapeHtml($recommendedReleaseStable['file']['name'])}</a>
+						<a class="button square ico-button mod-dl" href="{formatDownloadTrackingSlug($recommendedReleaseStable['file'])}">{escapeHtml($recommendedReleaseStable['file']['name'])}</a>
 						{if !empty($recommendedReleaseStable['identifier']) && $shouldShowOneClickInstall}&nbsp;{include file="button-one-click-install" release=$recommendedReleaseStable}{/if}
 						{if $recommendedReleaseUnstable}<br>{/if}
 					{elseif $fallbackRelease}
@@ -200,7 +200,7 @@
 						{else}<strong>Latest release:</strong><br>
 						{/if}
 
-						<a class="button square ico-button mod-dl" href="{formatDownloadTrackingUrl($fallbackRelease['file'])}">{escapeHtml($fallbackRelease['file']['name'])}</a>
+						<a class="button square ico-button mod-dl" href="{formatDownloadTrackingSlug($fallbackRelease['file'])}">{escapeHtml($fallbackRelease['file']['name'])}</a>
 						{if !empty($fallbackRelease['identifier']) && $shouldShowOneClickInstall}&nbsp;{include file="button-one-click-install" release=$fallbackRelease}{/if}
 						{if $recommendedReleaseUnstable}<br>{/if}
 					{/if}
@@ -209,7 +209,7 @@
 						{else}<strong>For testers:</strong><br>
 						{/if}
 
-						<a class="button square ico-button mod-dl" href="{formatDownloadTrackingUrl($recommendedReleaseUnstable['file'])}">{escapeHtml($recommendedReleaseUnstable['file']['name'])}</a>
+						<a class="button square ico-button mod-dl" href="{formatDownloadTrackingSlug($recommendedReleaseUnstable['file'])}">{escapeHtml($recommendedReleaseUnstable['file']['name'])}</a>
 						{if !empty($recommendedReleaseUnstable['identifier']) && $shouldShowOneClickInstall}&nbsp;{include file="button-one-click-install" release=$recommendedReleaseUnstable}{/if}
 					{/if}
 				</dd>
@@ -265,7 +265,7 @@
 							<td>{fancyDate($release['created'])}</td>
 							<td>{if $release['text'] || $release['retractionReason']}<label for="cl-trigger-{$release['assetId']}" class="button square cl-trigger">Show</label>{else}Empty{/if}</td>
 							{if !$release['retractionReason']}
-								<td>{if !empty($release['file'])}<a class="button square ico-button mod-dl" href="{formatDownloadTrackingUrl($release['file'])}">{escapeHtml($release['file']['name'])}</a>{/if}</td>
+								<td>{if !empty($release['file'])}<a class="button square ico-button mod-dl" href="{formatDownloadTrackingSlug($release['file'])}">{escapeHtml($release['file']['name'])}</a>{/if}</td>
 							{if $shouldShowOneClickInstall}<td>{if !empty($release['identifier'])}{include file="button-one-click-install"}{/if}</td>{/if}
 							{else}
 								<td {if $shouldShowOneClickInstall} colspan="2"{/if}>Release Retracted</td>

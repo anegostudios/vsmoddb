@@ -144,7 +144,7 @@ switch($urlparts[0]) {
 					}
 
 					$r['fileName'] = $release['name'];
-					$r['fileUrl'] = formatDownloadTrackingUrl($release);
+					$r['fileUrl'] = formatDownloadTrackingSlug($release);
 				}
 				unset($r);
 			}
@@ -184,7 +184,7 @@ switch($urlparts[0]) {
 					}
 
 					$r['fileName'] = $release['name'];
-					$r['fileUrl'] = formatDownloadTrackingUrl($release);
+					$r['fileUrl'] = formatDownloadTrackingSlug($release);
 				}
 				unset($r);
 			}
@@ -229,7 +229,7 @@ switch($urlparts[0]) {
 			foreach($releases as $release) {
 				$r = &$result[$release['identifier']];
 				$r['fileName'] = $release['name'];
-				$r['fileUrl'] = formatDownloadTrackingUrl($release);
+				$r['fileUrl'] = formatDownloadTrackingSlug($release);
 				if($release['recommendedUpgrade']) $r['recommendedUpgrade'] = formatSemanticVersion(intval($release['recommendedUpgrade']));
 			}
 			unset($r);
@@ -355,7 +355,7 @@ switch($urlparts[0]) {
 
 								if(!$release['retractionReason'] || canIgnoreRetraction($release)) {
 									$response['fileName'] = $release['name'];
-									$response['fileUrl']  = $release['fileId'] ? formatDownloadTrackingUrl($release) : null;
+									$response['fileUrl']  = $release['fileId'] ? formatDownloadTrackingSlug($release) : null;
 								}
 
 								good($response);

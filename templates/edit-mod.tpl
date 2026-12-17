@@ -138,7 +138,7 @@
 						</a>
 					{/if}
 					<a href="#" class="delete" data-fileid="{$file['fileId']}"></a>
-					<a href="{formatDownloadTrackingUrl($file)}" class="download">&#11123;</a>
+					<a href="{formatDownloadTrackingSlug($file)}" class="download">&#11123;</a>
 				</li>
 			{/foreach}
 		</ol>
