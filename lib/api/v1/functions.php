@@ -59,7 +59,7 @@ function listMod($modid)
 
 	$releases = array();
 	foreach ($rrows as $release) {
-		$file = ['cdnPath' => $release['cdnPath'], 'name' => $release['fileName']];
+		$file = ['cdnPath' => $release['cdnPath'], 'name' => $release['fileName'], 'fileId' => $release['fileId'] ?? null];
 		$releases[] = array(
 			"releaseid"  => intval($release['releaseId']),
 			"mainfile"   => isset($release['fileId']) ? formatDownloadTrackingUrl($file) : "",
@@ -320,7 +320,7 @@ function listOutOfDateMods($currentModVersions) {
 
 		if($currentModVersions[$release['identifier']] >= $release['version'])  continue; // already has the latest version
 
-		$file = ['cdnPath' => $release['cdnPath'], 'name' => $release['fileName']];
+		$file = ['cdnPath' => $release['cdnPath'], 'name' => $release['fileName'], 'fileId' => $release['fileId'] ?? null];
 		$outOfDateMods[$release['identifier']] = [
 			'releaseid'  => intval($release['releaseId']),
 			'mainfile'   => isset($release['fileId']) ? formatDownloadTrackingUrl($file) : "",
