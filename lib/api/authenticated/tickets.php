@@ -162,7 +162,7 @@ if($oldData['kind'] === MOD_REQUEST_KIND_MANUAL_REVIEW && $newReleaseState) {
 	SQL);
 
 	if($newReleaseState & RELEASE_STATUS__BIT_ACCEPTED_MANUAL) {
-		if($oldReleaseData['mgStatus'] === MODGRADE_STATUS_PASSED) {
+		if(!MODGRADE_RELEASE_BLOCKING || $oldReleaseData['mgStatus'] === MODGRADE_STATUS_PASSED) {
 			$newReleaseState = RELEASE_STATUS_RELEASED;
 		}
 	}

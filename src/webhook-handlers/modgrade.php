@@ -157,7 +157,7 @@ $con->execute(
 
 switch($status) {
 	case MODGRADE_STATUS_PASSED:
-		if(($oldData['releaseStatus'] & RELEASE_STATUS__MASK_STATUS) === RELEASE_STATUS_IN_REVIEW && ($oldData['releaseStatus'] & RELEASE_STATUS__BIT_ACCEPTED_MANUAL)) {
+		if(MODGRADE_RELEASE_BLOCKING && ($oldData['releaseStatus'] & RELEASE_STATUS__MASK_STATUS) === RELEASE_STATUS_IN_REVIEW && ($oldData['releaseStatus'] & RELEASE_STATUS__BIT_ACCEPTED_MANUAL)) {
 			$con->execute('UPDATE modReleases SET `status` = '.RELEASE_STATUS_RELEASED.' WHERE releaseId = '.$oldData['releaseId']);
 			array_push($auditLogs, $oldData['releaseId'], AUDIT_LOG_KIND_RELEASE_CHANGE_STATUS, null, RELEASE_STATUS_RELEASED << 1);
 		}
