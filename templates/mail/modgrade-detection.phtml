@@ -1,0 +1,33 @@
+<?
+/**
+ * @var int $modAssetId
+ * @var string $modName
+ * @var int $releaseAssetId
+ * @var int $releaseVersion
+ * @var array{name:string, cdnPath:string} $file
+ * @var array{slug:string, reasonCodes:array<int, string>} $modgrade
+ * @var int $requestId
+ */
+?><!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<title>VS ModDB file flagged by Modgrade</title>
+</head>
+<body>
+	<h1 style="text-align: center;">Vintage Story ModDB</h1>
+	<p>A file uploaded to the ModDB has been flagged as malicious by Modgrade, a moderators intervention is required:</p>
+	<table border="0" contenteditable="0" cellspacing="0">
+		<tbody>
+			<tr><th>Mod:</th><td><a href="https://<?= $_SERVER['SERVER_NAME'] ?>/show/mod/<?= $modAssetId ?>"><?= escapeHtml($modName) ?></a></td></tr>
+			<tr><th>Release:</th><td><a href="https://<?= $_SERVER['SERVER_NAME'] ?>/edit/release/?assetid=<?= $releaseAssetId ?>"><?= formatSemanticVersion($releaseVersion) ?></a></td></tr>
+			<tr><th>File:</th><td><a href="<?= formatCdnDownloadUrl($file) ?>"><?= escapeHtml($file['name']) ?></a></td></tr>
+			<tr><th>Moderator Review Request:</th><td><a href="https://<?= $_SERVER['SERVER_NAME'] ?>/t/<?= $requestId ?>">Link</a></td></tr>
+			<tr><th>Modgrade:</th><td><a href="<?= MODGRADE_BASE_URL ?><?= $modgrade['slug'] ?>">Link</a></td></tr>
+			<? foreach($modgrade['reasonCodes'] as $reasonCode): ?>
+				<tr><th></th><td title="<?= $reasonCode /** @security: sanitized at ingest */ ?>"><?= modgradeFormatReason($reasonCode) ?></td></tr>
+			<? endforeach; ?>
+		</tbody>
+	</table>
+</body>
+</html>

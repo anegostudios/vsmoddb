@@ -31,6 +31,8 @@ if (!file_exists(__DIR__.'/config.priv.php')) {
  * string      WH_SECRET_GV (if you want the gameversion creation webhook to work)
  * string      WH_SECRET_MG_SEND (both required if you want modgrade to work)
  * string      WH_SECRET_MG_RECEIVE (both required if you want modgrade to work)
+ * 
+ * array       MAIL_OUT (if you want outgoing mails)
  */
 require(__DIR__.'/config.priv.php');
 
@@ -49,6 +51,15 @@ _define_default('MOD_SEARCH_PAGE_SIZE', 200);
 _define_default('DOWNLOAD_DEDUPLICATION_TS_SECS', 24*3600);
 
 
+_define_default('MAIL_OUT', [
+	'host'        => '', // empty value disables mailing
+	'port'        => 465,
+	'user'        => '',
+	'password'    => '',
+	'addrFrom'    => ['noreply@anegostudios.com', 'VintageStory ModDB AutoMailer'],
+	'addrReplyTo' => ['noreply@anegostudios.com', 'NoReply'],
+]);
+_define_default('TMP_MODGRADE_MAIL_TARGET', ['office@anegostudios.com', 'Office']);
 
 _define_default('DISABLE_USER_TAGS', true);
 define('TAG_MODAUTHOR_VOTES', 1); // Not yet fully implemented, keep this at one.

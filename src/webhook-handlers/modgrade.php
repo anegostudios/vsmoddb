@@ -6,6 +6,7 @@
  */
 
 require(SRC_ROOT.'/lib/modgrade.php');
+require(SRC_ROOT.'/lib/mail.php');
 
 /**
  * @param int $statusCode HTTP_*
@@ -100,18 +101,22 @@ if(!($checkedAt = DateTimeImmutable::createFromFormat(DateTime::ATOM, $response[
 }
 
 foreach($response['reasons'] as $r) {
-	if(preg_match('^[a-z_]+$', $r) !== 1) {
+	if(preg_match('/^[a-z_]+$/', $r) !== 1) {
 		terminate(HTTP_BAD_REQUEST, "Bad reason code '{$r}'.");
 	}
 }
 
 $oldData = $con->getRow("
 	SELECT mg.fileId, mg.`status`, mg.reviewed, mg.reasonCodes, mg.reasonDetails, mg.checkedAt, mg.slug, 
-		r.releaseId, r.status AS releaseStatus,
-		mr.requestId
+		r.releaseId, r.status AS releaseStatus, r.assetId AS releaseAssetId, r.version,
+		mr.requestId, mr.stateFlags AS requestStateFlags,
+		ma.name AS modName, m.assetId AS modAssetId,
+		f.cdnPath, f.name AS fileName
 	FROM fileModgradeResults mg
 	JOIN files f ON f.fileId = mg.fileId
 	JOIN modReleases r ON r.assetId = f.assetId
+	JOIN mods m ON m.modId = r.modId
+	JOIN assets ma ON ma.assetId = m.assetId
 	LEFT JOIN moderationRequests mr ON mr.kind = ".MOD_REQUEST_KIND_MANUAL_REVIEW." AND mr.referenceId = r.releaseId
 	WHERE mg.fileId = $fileId
 	ORDER BY mr.created DESC
@@ -119,7 +124,7 @@ $oldData = $con->getRow("
 ");
 
 if(!$oldData) { // Target file was deleted before review was completed.
-	terminate(HTTP_GONE, 'File has already been deleted.');
+	terminate(HTTP_GONE, 'File does not exist (anymore).');
 }
 
 $auditLogs = [];
@@ -155,6 +160,9 @@ $con->execute(
 	]
 );
 
+$requestId = $oldData['requestId'];
+$requestWasReopened = false;
+
 switch($status) {
 	case MODGRADE_STATUS_PASSED:
 		if(MODGRADE_RELEASE_BLOCKING && ($oldData['releaseStatus'] & RELEASE_STATUS__MASK_STATUS) === RELEASE_STATUS_IN_REVIEW && ($oldData['releaseStatus'] & RELEASE_STATUS__BIT_ACCEPTED_MANUAL)) {
@@ -165,12 +173,47 @@ switch($status) {
 
 	case MODGRADE_STATUS_MALWARE:
 		$con->execute('UPDATE modReleases SET `status` = '.RELEASE_STATUS_NOT_ACCEPTABLE.' WHERE releaseId = '.$oldData['releaseId']);
-		array_push($auditLogs, $oldData['releaseId'], AUDIT_LOG_KIND_RELEASE_CHANGE_STATUS, null, RELEASE_STATUS_NOT_ACCEPTABLE << 1);
+		if($con->affected_rows()) {
+			array_push($auditLogs, $oldData['releaseId'], AUDIT_LOG_KIND_RELEASE_CHANGE_STATUS, null, RELEASE_STATUS_NOT_ACCEPTABLE << 1);
+		}
+
+		if($requestId) {
+			// Only reopen if the moderator did not also agree that tis is malicious:
+			if(($oldData['requestStateFlags'] & (MOD_REQUEST_FLAG_CLOSED | MOD_REQUEST_FLAG_WONTFIX)) === MOD_REQUEST_FLAG_CLOSED) {
+				$con->execute('UPDATE moderationRequests SET statusFlags = statusFlags & ~'.MOD_REQUEST_FLAG_CLOSED.' WHERE requestId = '.$requestId);
+				$requestWasReopened = true;
+			}
+		}
+		else { // Create a new manual review ticket in case we didn't detect this as requiring review before:
+			$con->execute(
+				"INSERT INTO moderationRequests (referenceId, kind, category, initiatorUserId)
+				 VALUES ({$oldData['releaseId']}, ".MOD_REQUEST_KIND_MANUAL_REVIEW.", 0, 0)",
+			);
+			$requestId = intval($con->insert_ID());
+		}
+		
+		if(MAIL_OUT_ENABLED) {
+			$mailer = mailPrepareMailer();
+			mailLoadTemplate($mailer, 'modgrade-detection', [
+			 'modAssetId'     => $oldData['modAssetId'],
+			 'modName'        => $oldData['modName'],
+			 'releaseAssetId' => $oldData['releaseAssetId'],
+			 'releaseVersion' => $oldData['version'],
+			 'file'           => ['name' => $oldData['fileName'], 'cndPath' => $oldData['cdnPath']],
+			 'modgrade'       => ['slug' => $slug, 'reasonCodes' => $response['reasons']],
+			 'requestId'      => $requestId,
+			]);
+			mailSendTo($mailer, TMP_MODGRADE_MAIL_TARGET[0], TMP_MODGRADE_MAIL_TARGET[1]);
+		}
 		break;
 }
 
-if($oldData['requestId']) {
-	$con->execute("INSERT INTO moderationRequestEvents (requestId, userId, kind, `data`) VALUES ({$oldData['requestId']}, 0, ".REPORT_EVENT_MODGRADE_STATUS_CHANGE.", $status)");
+if($requestId) {
+	$con->execute("INSERT INTO moderationRequestEvents (requestId, userId, kind, `data`) VALUES ($requestId, 0, ".REPORT_EVENT_MODGRADE_STATUS_CHANGE.", $status)");
+	if($requestWasReopened) { // enqueue the event down here so the order makes more sense in the timeline
+		$newStateFlags = $oldData['requestStateFlags'] & ~MOD_REQUEST_FLAG_CLOSED;
+		$con->execute("INSERT INTO moderationRequestEvents (requestId, userId, kind, `data`) VALUES ($requestId, 0, ".REPORT_EVENT_CHANGE_STAUS.", {$newStateFlags})");
+	}
 }
 
 $logPlaceholders = substr(str_repeat("(?, 0, ?, ?, ?),", count($auditLogs) / 4), 0, -1);

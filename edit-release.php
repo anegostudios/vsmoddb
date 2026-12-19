@@ -234,6 +234,10 @@ if(!empty($_POST['save'])) {
 			if(modgradeUploadReleaseInfo($info, $modgradeError) === MODGRADE_UPLOAD_ERROR_CRITICAL) { // This writes to the db, but that is ok since its the last thing we are doing here before saving the release data.
 				addMessage(MSG_CLASS_ERROR, 'Modgrade error: '.$modgradeError, true);
 			}
+
+			if(MODGRADE_RELEASE_BLOCKING) {
+				$release['status'] = RELEASE_STATUS_IN_REVIEW;
+			}
 		}
 
 		// If the release itself is ok, but the caps are extensive, hold the release for review:
