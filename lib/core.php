@@ -877,12 +877,29 @@ function _inflateWalker($node)
 
 	foreach($node->childNodes as $child) {
 		if($child->nodeType === XML_TEXT_NODE) {
-			$newHtml = preg_replace_callback(
-				URL_REGEX,
-				fn($match) => _inflateLink($match[0], true),
-				$child->textContent, -1, $count
-			);
-			if($count) {
+
+			$didMatch = false;
+			$newHtml = '';
+			$text = $child->textContent; // this is decoded, so we need to re-encode all the parts that are not part of the detected url.
+			for($offset = 0; $offset < strlen($text); ) {
+				if(preg_match(URL_REGEX, $text, $matches, PREG_OFFSET_CAPTURE, $offset)) {
+					$prefixLen = $matches[0][1] - $offset;
+					if($prefixLen > 0)  $newHtml .= escapeHtml(substr($text, $offset, $prefixLen));
+
+					$newHtml  .= _inflateLink($matches[0][0], true);
+					$offset = $matches[0][1] + strlen($matches[0][0]);
+
+					$didMatch = true;
+				}
+				else {
+					break;
+				}
+			}
+			if($offset < strlen($text) && $didMatch) { // Only need to do this if there were actual matches, otherwise don't bother.
+				$newHtml .= escapeHtml(substr($text, $offset));
+			}
+
+			if($didMatch) {
 				$d = \Dom\HTMLDocument::createFromString($newHtml, LIBXML_HTML_NOIMPLIED | LIBXML_NOERROR, 'UTF-8');
 
 				$frag = $node->ownerDocument->createDocumentFragment();

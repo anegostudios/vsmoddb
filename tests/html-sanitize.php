@@ -49,4 +49,45 @@ final class SanitizeHtmlTest extends TestCase {
 	{
 		$this->assertSame('<iframe src="//www.youtube-nocookie.com/embed/mfCdJjF8GrE" '.self::YT_IFRAME_ATTRIBS.'></iframe>', sanitizeHtml('<p>https://www.youtube.com/watch?v=mfCdJjF8GrE</p>'));
 	}
+
+	/** @test */
+	public function textNodeInflate1() : void 
+	{
+		$this->assertSame('<p>&lt;u&gt;text&lt;/u&gt; <a target="_blank" rel="nofollow external" href="http://example.com">http://example.com</a></p>', inflateLinks('<p>&lt;u&gt;text&lt;/u&gt; http://example.com</p>'));
+	}
+
+	/** @test */
+	public function textNodeInflate2() : void 
+	{
+		// technically wrong, but safe. &gt;p&lt; should be part of the a=
+		$this->assertSame('<p><a target="_blank" rel="nofollow external" href="http://example.com?a=">http://example.com?a=</a>&lt;/p&gt;</p>', inflateLinks('<p>http://example.com?a=&lt;/p&gt;</p>'));
+	}
+
+	/** @test */
+	public function anchorNodeInflate11() : void 
+	{
+		// should probably still add the attributes, but his needs to be reworked either way.
+		$this->assertSame('<a href="http://example.com">B</a>', inflateLinks('<a href="http://example.com">B</a>'));
+	}
+
+	/** @test */
+	public function anchorNodeInflate12() : void 
+	{
+		// should probably still add the attributes, but his needs to be reworked either way.
+		$this->assertSame('<a>http://example.com</a>', inflateLinks('<a>http://example.com</a>'));
+	}
+
+	/** @test */
+	public function anchorNodeInflate21() : void 
+	{
+		// should probably still add the attributes, but his needs to be reworked either way.
+		$this->assertSame('<a href="http://example.com?a=</a>">B</a>', inflateLinks('<a href="http://example.com?a=&lt;/a&gt;">B</a>'));
+	}
+
+	/** @test */
+	public function anchorNodeInflate22() : void 
+	{
+		// should probably still add the attributes, but his needs to be reworked either way.
+		$this->assertSame('<a>http://example.com?a=&lt;/a&gt;</a>', inflateLinks('<a>http://example.com?a=&lt;/a&gt;</a>'));
+	}
 }
