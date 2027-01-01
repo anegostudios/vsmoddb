@@ -77,6 +77,8 @@ function initGallery() : void
 	const nextButtonEl = galleryWrapperEl.getElementsByClassName('next')[0] as HTMLElement;
 	const navStripEl = galleryWrapperEl.querySelector('nav')!;
 	const selectionIndicatorEl = navStripEl.getElementsByClassName('indicator')[0] as HTMLElement;
+	const bilibiliPlayer = stageEl.querySelector<HTMLIFrameElement>('iframe[src^="https://player.bilibili.com/player.html?"]');
+	const bilibiliSrc = bilibiliPlayer?.src;
 
 	// Arrow navigation
 	function updateNavArrows() : void
@@ -85,7 +87,11 @@ function initGallery() : void
 		nextButtonEl.style.display = current === slidesEls.length - 1 ? 'none' : '';
 
 		// Shrink arrows when showing the video:
-		galleryWrapperEl.classList.toggle('video', slidesEls[current].firstElementChild!.nodeName === "IFRAME");
+		const slide = slidesEls[current].firstElementChild!;
+		galleryWrapperEl.classList.toggle('video', slide.nodeName === "IFRAME");
+		if(slide === bilibiliPlayer && bilibiliSrc && !bilibiliPlayer.hasAttribute('src')) {
+			bilibiliPlayer.src = bilibiliSrc;
+		}
 	}
 
 	function updateSelectionIndicator() : void
@@ -104,6 +110,10 @@ function initGallery() : void
 		}
 		else if(src.startsWith('https://player.vimeo.com/video/')) {
 			iframe.contentWindow?.postMessage('{"method":"pause"}', '*');
+		}
+		else if(iframe === bilibiliPlayer) {
+			// Bilibili has no documented pause command. Unload it until the user returns.
+			iframe.removeAttribute('src');
 		}
 		else {
 			console.info("Don't know how to pause '"+src+"', sorry.");
@@ -147,6 +157,12 @@ function initGallery() : void
 				iframe.addEventListener('load', () => {
 					iframe.contentWindow!.postMessage(`{"method":"addEventListener","value":"play"}`, '*');
 				});
+			}
+			else if(iframe === bilibiliPlayer) {
+				// Without a play event, stop auto-panning when the player receives focus.
+				window.addEventListener('blur', () => setTimeout(() => {
+					if(document.activeElement === iframe) userInteracted = true;
+				}, 0));
 			}
 			else {
 				console.info("Don't know how to subscribe to play events for '"+src+"', sorry.");

@@ -123,7 +123,9 @@
 					<div><?
 						$i = 0;
 						if(!empty($trailerEmbedUrl)) {
-							?><button class="video-thumb" data-i="0"><img src="<?= $trailerThumbUrl ?>" loading="lazy"></button><?
+							?><button class="video-thumb" data-i="0" aria-label="Trailer">
+								<? if($trailerThumbUrl) { ?><img src="<?= $trailerThumbUrl ?>" loading="lazy"><? } ?>
+							</button><?
 							$i++;
 						}
 						foreach($files as $file) {

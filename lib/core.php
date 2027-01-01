@@ -213,6 +213,35 @@ function sanitizeHtml($text)
 	return $text;
 }
 
+// https://player.bilibili.com/ documents the external player parameters.
+const BILIBILI_URL_PATTERN = '~^(?:https?:)?//(?:(?:www|m|player)\.)?bilibili\.com/\S+$~iD';
+
+function bilibiliEmbedUrl(string $url) : ?string
+{
+	if(!preg_match(BILIBILI_URL_PATTERN, $url)) return null;
+
+	$parts = parse_url($url);
+	parse_str($parts['query'] ?? '', $query);
+	if(strtolower($parts['host']) === 'player.bilibili.com') {
+		if($parts['path'] !== '/player.html') return null;
+		$bvid = $query['bvid'] ?? null;
+	}
+	elseif(preg_match('~^/video/([^/]+)/?$~D', $parts['path'], $matches)) {
+		$bvid = $matches[1];
+	}
+	else return null;
+
+	if(!is_string($bvid) || !preg_match('/^BV[a-zA-Z0-9]{10}$/D', $bvid)) return null;
+
+	$src = 'https://player.bilibili.com/player.html?bvid='.$bvid.'&autoplay=0';
+	// A content ID takes precedence over the part number.
+	foreach(['cid', 'p'] as $key) {
+		$value = $query[$key] ?? null;
+		if(is_string($value) && preg_match('/^[1-9][0-9]*$/D', $value)) return $src.'&'.$key.'='.$value;
+	}
+	return $src;
+}
+
 // TinyMCE media embed:
 // <iframe src="//www.youtube.com/embed/AmQV7QwjCac" width="560" height="315" allowfullscreen="allowfullscreen"></iframe>"
 
@@ -245,19 +274,25 @@ function _htmLawed_sanitize_node($elementName, $attributes = 0) {
 
 	switch($elementName) {
 		case 'iframe': {
-			if(empty($attributes['src']) || !preg_match('#//(?:www\.)?youtu(?:be(?:-nocookie)?\.com/(?:embed/|watch\?v=)|\.be/)([\w-]{1,20})#i', $attributes['src'], $matches)) {
+			$src = $attributes['src'] ?? '';
+			static $allowedKeys = ['width' => 1, 'height' => 1];
+			$attributes = array_intersect_key($attributes, $allowedKeys);
+			if($embedUrl = bilibiliEmbedUrl(htmlspecialchars_decode($src))) {
+				// The official share code omits dimensions.
+				$attributes += ['width' => '560', 'height' => '315'];
+				$attributes['style'] = 'max-width: 100%;';
+				$attributes['src'] = escapeHtml($embedUrl);
+				$attributes['allowfullscreen'] = '';
+			}
+			elseif(preg_match('#//(?:www\.)?youtu(?:be(?:-nocookie)?\.com/(?:embed/|watch\?v=)|\.be/)([\w-]{1,20})#i', $src, $matches)) {
+				$attributes['src'] = '//www.youtube-nocookie.com/embed/'.$matches[1];
+				$attributes['allowfullscreen'] = '';
+				$attributes['allow'] = 'encrypted-media; picture-in-picture; web-share; clipboard-write';
+			}
+			else {
 				$removeDepth = 1;
 				return '';
 			}
-
-			static $allowedKeys = ['width' => 1, 'height' => 1];
-			$attributes = array_intersect_key($attributes, $allowedKeys);
-			// Strip unnecessary params from url and turn it into a no-cookie link:
-			$attributes['src'] = '//www.youtube-nocookie.com/embed/'.$matches[1];
-			// Strip autoplay and other telemetry gunk:
-			$attributes['allowfullscreen'] = '';
-			$attributes['allow'] = 'encrypted-media; picture-in-picture; web-share; clipboard-write';
-			// make it lazy loading
 			$attributes['loading'] = 'lazy';
 		}
 	}
@@ -964,6 +999,10 @@ function _inflateWalker($node)
  */
 function _inflateLink($link, $wrapUnmatchedLink)
 {
+	if($embedUrl = bilibiliEmbedUrl($link)) {
+		return '<iframe width="100%" height="315" src="'.escapeHtml($embedUrl).'" allowfullscreen loading="lazy"></iframe>';
+	}
+
 	// https://youtu.be/XNV8SaaDi0o?si=ecgbd8PE_vfFKSDi
 	// https://www.youtube.com/watch?v=vkSP1pNpfEQ&list=PLMWVmegrv0fqF7kQGkQU-d_SBffJUjWIhyou
 	// https://youtu.be/fo1-OcWmJDM

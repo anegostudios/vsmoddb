@@ -1,5 +1,40 @@
 const tiny_ver = '5.10.9';
 
+// Keep the editor preview in sync with bilibiliEmbedUrl in lib/core.php.
+function bilibiliEmbed(source : string) : HTMLIFrameElement | null {
+	if(!/^(?:https?:)?\/\/(?:(?:www|m|player)\.)?bilibili\.com\/\S+$/i.test(source)) return null;
+
+	const url = new URL(source, document.baseURI);
+	let bvid : string | null;
+	if(url.hostname === 'player.bilibili.com') {
+		if(url.pathname !== '/player.html') return null;
+		bvid = url.searchParams.get('bvid');
+	}
+	else {
+		bvid = url.pathname.match(/^\/video\/([^/]+)\/?$/)?.[1] ?? null;
+	}
+	if(!bvid || !/^BV[a-zA-Z0-9]{10}$/.test(bvid)) return null;
+
+	const player = new URL('https://player.bilibili.com/player.html');
+	player.searchParams.set('bvid', bvid);
+	player.searchParams.set('autoplay', '0');
+	for(const key of ['cid', 'p']) {
+		const value = url.searchParams.get(key);
+		if(value && /^[1-9][0-9]*$/.test(value)) {
+			player.searchParams.set(key, value);
+			break;
+		}
+	}
+
+	const iframe = document.createElement('iframe');
+	iframe.src = player.href;
+	iframe.width = '560';
+	iframe.height = '315';
+	iframe.allowFullscreen = true;
+	iframe.loading = 'lazy';
+	return iframe;
+}
+
 var tinymceSettings = {
 	cache_suffix: '?v='+tiny_ver,
 	//NOTE(Rennorb): TinyMCE mobile has a whitelist for plugins, so if we want specific ones we need to use the external_plugins directive.
@@ -27,6 +62,20 @@ var tinymceSettings = {
 		{ text: "C-Like", value: "c" },
 	],
 	setup: function (editor) {
+		// The media dialog's Embed tab bypasses media_url_resolver.
+		editor.on('PreInit', () => {
+			if(!editor.plugins.media) return;
+			editor.parser.addNodeFilter('iframe', nodes => {
+				for(const node of nodes) {
+					const iframe = bilibiliEmbed(node.attr('src'));
+					if(!iframe) continue;
+					node.attr('src', iframe.src);
+					node.attr('width', node.attr('width') || iframe.width);
+					node.attr('height', node.attr('height') || iframe.height);
+					node.attr('style', 'max-width: 100%;');
+				}
+			});
+		});
 		editor.on('change', function(e) { 
 			tinyMCE.triggerSave(); 
 			var $form = $("#" + e.target.id).parents("form");
@@ -38,7 +87,15 @@ var tinymceSettings = {
 			$form.trigger('checkform.areYouSure');
 		});
 	},
+	media_url_resolver: function(data, resolve) {
+		// Empty html lets TinyMCE handle its other media providers.
+		resolve({ html: bilibiliEmbed(data.url)?.outerHTML ?? '' });
+	},
 	paste_postprocess: function(editor, args) {
+		if(args.node.childNodes.length === 1 && args.node.firstChild.nodeType === Node.TEXT_NODE) {
+			const iframe = bilibiliEmbed(args.node.textContent.trim());
+			if(iframe) args.node.replaceChildren(iframe);
+		}
 		maybePromptForRelativeLinkRemoval(args.node);
 	},
 	mentions: {
