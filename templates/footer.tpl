@@ -15,7 +15,7 @@
 		assettypeid = {$asset['assetTypeId'] ?? 0};
 		actiontoken = "{$user['actionToken'] ?? ''}";
 	</script>
-	<script nonce="{$cspNonce}" type="text/javascript" src="/web/js/script.js?v=34eccf32bdec45f470291016c423962c"></script>
+	<script nonce="{$cspNonce}" type="text/javascript" src="/web/js/script.js?v=b0444918f395fdd69e29367bf20f3130"></script>
 	{if !empty($footerjs)}{$footerjs}{/if}
 
 	<footer>

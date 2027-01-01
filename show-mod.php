@@ -163,6 +163,9 @@ if (!empty($asset['trailerVideoUrl'])) {
 		$trailerEmbedUrl = "https://player.vimeo.com/video/{$m[1]}?dnt=1&badge=0&fullscreen=0";
 		$trailerThumbUrl = "https://vumbnail.com/{$m[1]}.jpg";
 	}
+	elseif (preg_match(BILIBILI_URL_PATTERN, $asset['trailerVideoUrl'])) {
+		$trailerEmbedUrl = bilibiliEmbedUrl($asset['trailerVideoUrl']);
+	}
 	else {
 		$trailerEmbedUrl = $asset['trailerVideoUrl']; // Fallback. Will probably not work because of csp, but lets at least try.
 	}

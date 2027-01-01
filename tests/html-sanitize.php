@@ -38,6 +38,35 @@ final class SanitizeHtmlTest extends TestCase {
 		$this->assertSame('<iframe src="//www.youtube-nocookie.com/embed/fo1-OcWmJDM" '.self::YT_IFRAME_ATTRIBS.'></iframe>', sanitizeHtml('<iframe src="https://youtu.be/fo1-OcWmJDM"></iframe>'));
 	}
 
+	/** @test */
+	public function bilibiliShareEmbed() : void
+	{
+		$share = '<iframe src="//player.bilibili.com/player.html?isOutside=true&amp;aid=123&amp;bvid=BV1oj2mzfErk&amp;cid=456&amp;p=2&amp;autoplay=1" scrolling="no" allowfullscreen></iframe>';
+		$expected = '<iframe width="560" height="315" style="max-width: 100%;" src="https://player.bilibili.com/player.html?bvid=BV1oj2mzfErk&amp;autoplay=0&amp;cid=456" allowfullscreen="" loading="lazy"></iframe>';
+		$this->assertSame($expected, sanitizeHtml($share));
+		$this->assertSame($expected, sanitizeHtml($expected));
+	}
+
+	/** @test */
+	public function bilibiliVideoLink() : void
+	{
+		$link = 'https://www.bilibili.com/video/BV1oj2mzfErk/?share_source=copy_web&amp;p=2';
+		$src = 'https://player.bilibili.com/player.html?bvid=BV1oj2mzfErk&amp;autoplay=0&amp;p=2';
+		$this->assertSame('<iframe width="640" height="360" style="max-width: 100%;" src="'.$src.'" allowfullscreen="" loading="lazy"></iframe>',
+			sanitizeHtml('<iframe src="'.$link.'" width="640" height="360"></iframe>'));
+		$expected = '<iframe width="100%" height="315" src="'.$src.'" allowfullscreen="" loading="lazy"></iframe>';
+		$this->assertSame($expected, inflateLinks($link));
+		$this->assertSame($expected, inflateLinks('<a href="'.$link.'">'.$link.'</a>'));
+	}
+
+	/** @test */
+	public function invalidBilibiliEmbed() : void
+	{
+		$this->assertSame('', sanitizeHtml('<iframe src="https://player.bilibili.com.example.org/player.html?bvid=BV1oj2mzfErk"></iframe>'));
+		$this->assertSame('', sanitizeHtml('<iframe src="https://player.bilibili.com/player.html?bvid=invalid"></iframe>'));
+		$this->assertSame('', sanitizeHtml('<iframe src="https://www.bilibili.com/video/BV1oj2mzfErk/extra"></iframe>'));
+	}
+
 	// /** @test */
 	public function youtubeEmbed2() : void
 	{
